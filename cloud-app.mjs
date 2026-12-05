@@ -200,13 +200,13 @@ area.addEventListener('change',async e=>{
   if(data.format!=='TQ-1'||!Array.isArray(data.tasks)||!Array.isArray(data.people)||data.tasks.some(t=>t.workflow!=='registry'||!/^CV-[A-Z0-9]+$/.test(t.id)))throw Error('Tệp không đúng mẫu.');
   const ids=new Set(data.tasks.flatMap(t=>[t.owner,...t.partners]).filter(Boolean));
   const names=new Map(data.people.map(a=>[a.name,a.label]));
-  const p=document.createElement('p');p.textContent=data.tasks.length+' nhiệm vụ. Kiểm tra từng người và nội dung sẽ hiện trên bảng công khai.';box.append(p);
+  const p=document.createElement('p');p.textContent=data.tasks.length+' nhiệm vụ. Kiểm tra từng người và nội dung sẽ hiện trên bảng nội bộ.';box.append(p);
   for(const id of ids){
    const l=document.createElement('label');l.textContent=names.get(id)||id;
    const s=document.createElement('select');s.name='map-'+id;s.required=true;s.add(new Option('Chọn tài khoản tương ứng',''));
    for(const a of people)s.add(new Option(a.label+' · '+a.name,a.name));l.append(s);box.append(l);
   }
-  for(const t of data.tasks){const p=document.createElement('p');p.textContent=[t.id,t.title,t.phase==='intake'?'Nội bộ':'Công khai',t.assigned,t.deadline,t.finished,t.output?.number,t.output?.title].filter(Boolean).join(' · ');box.append(p)}
+  for(const t of data.tasks){const p=document.createElement('p');p.textContent=[t.id,t.title,t.phase==='intake'?'Chờ phân công':'Bảng nội bộ',t.assigned,t.deadline,t.finished,t.output?.number,t.output?.title].filter(Boolean).join(' · ');box.append(p)}
   const b=document.createElement('button');b.textContent='Xác nhận nhập và hiển thị việc đã giao';box.append(b);pending=data;
  }catch(err){notify(err.message)}
 });

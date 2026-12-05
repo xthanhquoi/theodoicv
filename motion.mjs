@@ -12,7 +12,7 @@ export function animateArtwork(root) {
   const context=canvas?.getContext('2d');
   if (!art || !context || !control) return () => {};
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let paused=reduced.matches, frame=0;
+  let paused=false, frame=0;
   function settle() {
     cancelAnimationFrame(frame);
     panel.classList.remove('art-in-motion');
