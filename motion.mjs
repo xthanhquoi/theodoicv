@@ -30,6 +30,9 @@ export function animateArtwork(root) {
     context.setTransform(ratio,0,0,ratio,0,0);
     const scale=Math.min(width/art.naturalWidth,height/art.naturalHeight);
     const offsetX=(width-art.naturalWidth*scale)*.5, offsetY=(height-art.naturalHeight*scale)*.5;
+    const source=document.createElement('canvas');
+    source.width=art.naturalWidth;source.height=art.naturalHeight;
+    source.getContext('2d').drawImage(art,0,0);
     const columns=Math.min(30,Math.max(12,Math.ceil(width/28))), rows=Math.min(30,Math.max(8,Math.ceil(height/28)));
     const w=width/columns, h=height/rows;
     const centerX=width/2,centerY=height/2,radius=Math.hypot(centerX,centerY);
@@ -56,7 +59,7 @@ export function animateArtwork(root) {
         const cy=centerY+(p.dx*Math.sin(angle)+p.dy*Math.cos(angle))*pull;
         context.globalAlpha=(1-spread)**1.35;
         const shrink=1-.42*spread;
-        context.drawImage(art,p.sx,p.sy,(w+.8)/scale,(h+.8)/scale,
+        context.drawImage(source,p.sx,p.sy,(w+.8)/scale,(h+.8)/scale,
           cx-w*shrink/2,cy-h*shrink/2,(w+.8)*shrink,(h+.8)*shrink);
       }
       context.globalAlpha=1;
