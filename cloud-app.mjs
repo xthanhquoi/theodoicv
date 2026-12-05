@@ -2,8 +2,8 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import {getFirestore,collection,doc,getDoc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import {config} from './firebase-config.mjs';
-import {render} from './view.mjs';
-import {animateArtwork} from './motion.mjs?v=7';
+import {render} from './view.mjs?v=8';
+import {animateArtwork} from './motion.mjs?v=8';
 import {applyAction,publish,filterTasks,publicView,manages,today} from './model.mjs';
 import {completion,boardPeriod,withinBoardPeriod,progressOf} from './workflow.mjs';
 

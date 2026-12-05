@@ -22,13 +22,13 @@ export function animateArtwork(root) {
     if (!paused && !document.hidden && art.complete && art.naturalWidth) play();
   }
   function play() {
-    const {width,height}=panel.getBoundingClientRect();
+    const {width,height}=art.getBoundingClientRect();
     if (!width || !height) return;
     const ratio=Math.min(devicePixelRatio || 1,1.5);
     canvas.width=Math.round(width*ratio);
     canvas.height=Math.round(height*ratio);
     context.setTransform(ratio,0,0,ratio,0,0);
-    const scale=Math.max(width/art.naturalWidth,height/art.naturalHeight);
+    const scale=Math.min(width/art.naturalWidth,height/art.naturalHeight);
     const offsetX=(width-art.naturalWidth*scale)*.5, offsetY=(height-art.naturalHeight*scale)*.5;
     const columns=Math.min(30,Math.max(12,Math.ceil(width/28))), rows=Math.min(30,Math.max(8,Math.ceil(height/28)));
     const w=width/columns, h=height/rows;
