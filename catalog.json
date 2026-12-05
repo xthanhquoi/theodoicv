@@ -1,0 +1,962 @@
+{
+  "products": [
+    {
+      "code": "CX-DSP09",
+      "title": "Báo cáo tháng, quý hoặc đột xuất ngắn theo mẫu, số liệu sẵn có/phạm vi hẹp",
+      "group": "KHỐI ĐẢNG | Báo cáo",
+      "minutes": 240,
+      "basis": "PL3 mục 6; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342; mức dùng chung sau rà soát."
+    },
+    {
+      "code": "CX-DSP10",
+      "title": "Báo cáo 6 tháng, năm",
+      "group": "KHỐI ĐẢNG | Báo cáo",
+      "minutes": 1440,
+      "basis": "PL3 mục 5 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP11",
+      "title": "Báo cáo sơ kết, tổng kết hoặc chuyên đề thông thường, có tổng hợp/phân tích nhiều nguồn",
+      "group": "KHỐI ĐẢNG | Báo cáo",
+      "minutes": 2400,
+      "basis": "PL3 mục 4 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP06",
+      "title": "Báo cáo đầu vào, đề cương hoặc hồ sơ phân tích ban đầu",
+      "group": "KHỐI ĐẢNG | Báo cáo - nghiên cứu",
+      "minutes": 480,
+      "basis": "Đối chiếu PL3 mục 4, 32; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP60",
+      "title": "Sửa đổi, bổ sung đề án/quy chế/quy định đã có (mức thông thường)",
+      "group": "KHỐI ĐẢNG | Chính sách - sửa đổi",
+      "minutes": 2400,
+      "basis": "PL3 mục 2 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP59",
+      "title": "Đề án/quy chế/quy định mới, phạm vi toàn địa bàn hoặc liên ngành",
+      "group": "KHỐI ĐẢNG | Chính sách - đề án",
+      "minutes": 4800,
+      "basis": "PL3 mục 1 - mức thông thường; nếu đặc biệt phức tạp dùng PP3; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP26",
+      "title": "Hồ sơ giải quyết chế độ, chính sách thông thường",
+      "group": "KHỐI ĐẢNG | Chế độ - chính sách",
+      "minutes": 180,
+      "basis": "PL3 mục 18 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP27",
+      "title": "Hồ sơ chế độ, chính sách cần đối chiếu/xác minh nhiều nguồn",
+      "group": "KHỐI ĐẢNG | Chế độ - chính sách",
+      "minutes": 360,
+      "basis": "PL3 mục 18 - mức phức tạp; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSD01",
+      "title": "Hồ sơ kết nạp đảng viên",
+      "group": "KHỐI ĐẢNG | Công tác đảng viên",
+      "minutes": 180,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 19; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSD02",
+      "title": "Hồ sơ chuyển sinh hoạt đảng",
+      "group": "KHỐI ĐẢNG | Công tác đảng viên",
+      "minutes": 90,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 19; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSD03",
+      "title": "Hồ sơ cấp đổi/cấp lại thẻ đảng viên, huy hiệu Đảng",
+      "group": "KHỐI ĐẢNG | Công tác đảng viên",
+      "minutes": 180,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 19; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP46",
+      "title": "Bảng/danh sách hoặc lượt cập nhật cơ sở dữ liệu",
+      "group": "KHỐI ĐẢNG | Dữ liệu - cập nhật",
+      "minutes": 120,
+      "basis": "PL3 mục 33 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP58",
+      "title": "Lượt hỗ trợ kỹ thuật, CNTT hoặc bảo trì thiết bị",
+      "group": "KHỐI ĐẢNG | Hỗ trợ - kỹ thuật",
+      "minutes": 120,
+      "basis": "PL3 mục 45 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP57",
+      "title": "Lượt lái xe, hậu cần hoặc phục vụ",
+      "group": "KHỐI ĐẢNG | Hỗ trợ - phục vụ",
+      "minutes": 240,
+      "basis": "PL3 mục 44 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP56",
+      "title": "Ca trực, bảo vệ hoặc vận hành hệ thống theo quy trình ổn định",
+      "group": "KHỐI ĐẢNG | Hỗ trợ - trực",
+      "minutes": 480,
+      "basis": "PL3 mục 43 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP49",
+      "title": "Cuộc họp/hội nghị do cơ quan, bộ phận chủ trì",
+      "group": "KHỐI ĐẢNG | Hội nghị - cuộc họp",
+      "minutes": 480,
+      "basis": "PL3 mục 36 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP35",
+      "title": "Đợt khảo sát, kiểm tra thực tế/hiện trường",
+      "group": "KHỐI ĐẢNG | Khảo sát - hiện trường",
+      "minutes": 480,
+      "basis": "PL3 mục 24 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSD07",
+      "title": "Hồ sơ kiểm tra, giám sát chuyên đề của tổ chức đảng",
+      "group": "KHỐI ĐẢNG | Kiểm tra - giám sát Đảng",
+      "minutes": 4800,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 21; mức dùng chung sau rà soát."
+    },
+    {
+      "code": "CX-DSP34",
+      "title": "Đợt theo dõi, đôn đốc thực hiện kết luận/kiến nghị",
+      "group": "KHỐI ĐẢNG | Kiểm tra - theo dõi",
+      "minutes": 240,
+      "basis": "PL3 mục 23 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSD08",
+      "title": "Hồ sơ giải quyết tố cáo/khiếu nại thuộc thẩm quyền tổ chức đảng",
+      "group": "KHỐI ĐẢNG | Kiểm tra - đơn thư Đảng",
+      "minutes": 3360,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 26; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP07",
+      "title": "Kế hoạch/chương trình/hướng dẫn định kỳ, phạm vi hẹp",
+      "group": "KHỐI ĐẢNG | Kế hoạch - điều hành",
+      "minutes": 480,
+      "basis": "PL3 mục 3 - mức đơn giản; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP08",
+      "title": "Kế hoạch/chương trình/phương án chuyên đề, nhiều đầu mối",
+      "group": "KHỐI ĐẢNG | Kế hoạch - điều hành",
+      "minutes": 1440,
+      "basis": "PL3 mục 3 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP43",
+      "title": "Chứng từ kế toán, thanh toán chuẩn",
+      "group": "KHỐI ĐẢNG | Kế toán",
+      "minutes": 30,
+      "basis": "PL3 mục 30 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSD09",
+      "title": "Hồ sơ thi hành kỷ luật đảng",
+      "group": "KHỐI ĐẢNG | Kỷ luật Đảng",
+      "minutes": 4800,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 27; mức dùng chung sau rà soát."
+    },
+    {
+      "code": "CX-DSD05",
+      "title": "Nghị quyết/chương trình công tác của cấp ủy",
+      "group": "KHỐI ĐẢNG | Lãnh đạo - cấp ủy",
+      "minutes": 1920,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 1, 3; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSD06",
+      "title": "Hội nghị cấp ủy/ban thường vụ hoặc hội nghị cán bộ chủ chốt",
+      "group": "KHỐI ĐẢNG | Lãnh đạo - cấp ủy",
+      "minutes": 480,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 36; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP45",
+      "title": "Bộ số liệu tổng hợp đã kiểm tra, đối chiếu và chuẩn hóa",
+      "group": "KHỐI ĐẢNG | Số liệu - thống kê",
+      "minutes": 240,
+      "basis": "PL3 mục 32 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP01",
+      "title": "Phiếu nghiên cứu, rà soát căn cứ và đề xuất phương án đơn giản",
+      "group": "KHỐI ĐẢNG | Tham mưu - nghiên cứu",
+      "minutes": 180,
+      "basis": "Đối chiếu PL3 mục 10, 32, 33; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP03",
+      "title": "Hồ sơ lấy ý kiến, tổng hợp tiếp thu và chỉnh lý (thông thường)",
+      "group": "KHỐI ĐẢNG | Tham mưu - phối hợp",
+      "minutes": 480,
+      "basis": "Đối chiếu PL3 mục 10, 11; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP02",
+      "title": "Hồ sơ/phương án trình lãnh đạo, cấp có thẩm quyền (thông thường)",
+      "group": "KHỐI ĐẢNG | Tham mưu - trình",
+      "minutes": 480,
+      "basis": "Đối chiếu PL3 mục 7, 11; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP05",
+      "title": "Hồ sơ hoàn chỉnh, cập nhật và theo dõi sau kết quả",
+      "group": "KHỐI ĐẢNG | Theo dõi - hồ sơ",
+      "minutes": 120,
+      "basis": "Đối chiếu PL3 mục 23, 34; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP29",
+      "title": "Hồ sơ thẩm tra, xác minh chuyên sâu/bảo vệ chính trị nội bộ",
+      "group": "KHỐI ĐẢNG | Thẩm tra - xác minh",
+      "minutes": 960,
+      "basis": "PL3 mục 20 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP15",
+      "title": "Ý kiến thẩm định, thẩm tra, phản biện chuyên môn thông thường",
+      "group": "KHỐI ĐẢNG | Thẩm định - thẩm tra",
+      "minutes": 480,
+      "basis": "PL3 mục 11 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP16",
+      "title": "Ý kiến thẩm định, thẩm tra, phản biện nhiều nguồn hoặc nhạy cảm",
+      "group": "KHỐI ĐẢNG | Thẩm định - thẩm tra",
+      "minutes": 1440,
+      "basis": "PL3 mục 11 - mức phức tạp; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP36",
+      "title": "Lượt tiếp công dân; tiếp nhận, phân loại đơn thư/kiến nghị/phản ánh",
+      "group": "KHỐI ĐẢNG | Tiếp dân - đơn thư",
+      "minutes": 120,
+      "basis": "PL3 mục 25 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP48",
+      "title": "Lượt tra cứu, cung cấp thông tin/tài liệu",
+      "group": "KHỐI ĐẢNG | Tra cứu - cung cấp",
+      "minutes": 60,
+      "basis": "PL3 mục 35 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSD10",
+      "title": "Chuyên đề học tập nghị quyết, tuyên giáo hoặc dân vận",
+      "group": "KHỐI ĐẢNG | Tuyên giáo - dân vận",
+      "minutes": 480,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 36, 41; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP53",
+      "title": "Bài phát biểu, tham luận hoặc tài liệu phục vụ lãnh đạo",
+      "group": "KHỐI ĐẢNG | Tuyên truyền - lãnh đạo",
+      "minutes": 480,
+      "basis": "PL3 mục 40 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP54",
+      "title": "Tin, bài, ấn phẩm hoặc tài liệu tuyên truyền thông thường/theo kế hoạch",
+      "group": "KHỐI ĐẢNG | Tuyên truyền - thông tin",
+      "minutes": 240,
+      "basis": "PL3 mục 41 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP41",
+      "title": "Hồ sơ dự toán, quyết toán hoặc kế hoạch tài chính",
+      "group": "KHỐI ĐẢNG | Tài chính - ngân sách",
+      "minutes": 960,
+      "basis": "PL3 mục 28 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP42",
+      "title": "Hồ sơ mua sắm, hợp đồng, nghiệm thu thông thường",
+      "group": "KHỐI ĐẢNG | Tài chính - tài sản",
+      "minutes": 960,
+      "basis": "PL3 mục 29 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP44",
+      "title": "Hồ sơ kiểm kê, điều chuyển hoặc thanh lý tài sản có tổng hợp, đối chiếu nhiều danh mục",
+      "group": "KHỐI ĐẢNG | Tài sản",
+      "minutes": 1440,
+      "basis": "Đối chiếu PL3 mục 31; mức dùng chung sau rà soát."
+    },
+    {
+      "code": "CX-DSP23",
+      "title": "Hồ sơ nhận xét, đánh giá, cập nhật thông tin cán bộ/công chức/viên chức",
+      "group": "KHỐI ĐẢNG | Tổ chức - cán bộ",
+      "minutes": 480,
+      "basis": "PL3 mục 16 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP24",
+      "title": "Hồ sơ quy hoạch, bổ nhiệm, điều động, luân chuyển hoặc bố trí nhân sự thông thường",
+      "group": "KHỐI ĐẢNG | Tổ chức - cán bộ",
+      "minutes": 1920,
+      "basis": "PL3 mục 17 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP25",
+      "title": "Hồ sơ nhân sự cần thẩm định/xác minh nhiều chiều hoặc nhiều vòng",
+      "group": "KHỐI ĐẢNG | Tổ chức - cán bộ",
+      "minutes": 2400,
+      "basis": "PL3 mục 17 - mức phức tạp; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP13",
+      "title": "Công văn trả lời, góp ý hoặc trao đổi nghiệp vụ thông thường, phạm vi hẹp",
+      "group": "KHỐI ĐẢNG | Văn bản - hành chính",
+      "minutes": 120,
+      "basis": "PL3 mục 10 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP04",
+      "title": "Ý kiến, kết luận, quyết định hoặc thông báo kết quả cá biệt (thông thường)",
+      "group": "KHỐI ĐẢNG | Văn bản - quyết định",
+      "minutes": 240,
+      "basis": "PL3 mục 8, 9; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP12",
+      "title": "Tờ trình kèm dự thảo văn bản/hồ sơ",
+      "group": "KHỐI ĐẢNG | Văn bản - trình",
+      "minutes": 480,
+      "basis": "PL3 mục 7 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP14",
+      "title": "Công văn chỉ đạo, hướng dẫn; thông báo/kết luận điều hành",
+      "group": "KHỐI ĐẢNG | Văn bản - điều hành",
+      "minutes": 240,
+      "basis": "PL3 mục 9 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP47",
+      "title": "Hồ sơ lập, chỉnh lý và lưu trữ tài liệu",
+      "group": "KHỐI ĐẢNG | Văn thư - lưu trữ",
+      "minutes": 120,
+      "basis": "PL3 mục 34 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP37",
+      "title": "Vụ việc/phản ánh cần xác minh, xử lý ở mức thông thường",
+      "group": "KHỐI ĐẢNG | Vụ việc - xử lý",
+      "minutes": 960,
+      "basis": "PL3 mục 26 - mức đơn giản; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP39",
+      "title": "Vụ việc đặc biệt phức tạp, liên ngành hoặc nhạy cảm",
+      "group": "KHỐI ĐẢNG | Vụ việc - xử lý",
+      "minutes": 4800,
+      "basis": "PL3 mục 26 - mức phức tạp; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSD04",
+      "title": "Hồ sơ đánh giá, xếp loại tổ chức đảng và đảng viên",
+      "group": "KHỐI ĐẢNG | Xây dựng Đảng",
+      "minutes": 480,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 16, 19; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSD11",
+      "title": "Lớp bồi dưỡng lý luận chính trị/nghiệp vụ công tác Đảng",
+      "group": "KHỐI ĐẢNG | Đào tạo - bồi dưỡng Đảng",
+      "minutes": 960,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 39; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSD12",
+      "title": "Báo cáo tháng/quý tổng hợp nhiệm vụ chính trị của Đảng ủy, có tổng hợp nhiều lĩnh vực và phối hợp nhiều đầu mối",
+      "group": "KHỐI ĐẢNG | Báo cáo tổng hợp cấp ủy",
+      "minutes": 960,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 4, 6; mức dùng chung sau rà soát và tổng hợp ý kiến đơn vị."
+    },
+    {
+      "code": "CX-DSP55",
+      "title": "Đoàn công tác, tiếp khách hoặc hoạt động đối ngoại",
+      "group": "KHỐI ĐẢNG | Đối ngoại - công tác",
+      "minutes": 240,
+      "basis": "PL3 mục 42 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CX-DSP22",
+      "title": "Hồ sơ hợp tác, thỏa thuận hoặc đối ngoại",
+      "group": "KHỐI ĐẢNG | Đối ngoại - phối hợp",
+      "minutes": 480,
+      "basis": "PL3 mục 15 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMTSM08",
+      "title": "Đợt vận động, chăm lo an sinh/xã hội hoặc hỗ trợ cộng đồng",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | An sinh - vận động",
+      "minutes": 480,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 38, 41; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP09",
+      "title": "Báo cáo tháng, quý hoặc đột xuất ngắn theo mẫu, số liệu sẵn có/phạm vi hẹp",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Báo cáo",
+      "minutes": 240,
+      "basis": "PL3 mục 6 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP10",
+      "title": "Báo cáo 6 tháng, năm",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Báo cáo",
+      "minutes": 960,
+      "basis": "PL3 mục 5 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP11",
+      "title": "Báo cáo sơ kết, tổng kết hoặc chuyên đề thông thường, có tổng hợp/phân tích nhiều nguồn",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Báo cáo",
+      "minutes": 2400,
+      "basis": "PL3 mục 4 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP06",
+      "title": "Báo cáo đầu vào, đề cương hoặc hồ sơ phân tích ban đầu",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Báo cáo - nghiên cứu",
+      "minutes": 480,
+      "basis": "Đối chiếu PL3 mục 4, 32; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP60",
+      "title": "Sửa đổi, bổ sung đề án/quy chế/quy định đã có (mức thông thường)",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Chính sách - sửa đổi",
+      "minutes": 1920,
+      "basis": "PL3 mục 2 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP59",
+      "title": "Đề án/quy chế/quy định mới, phạm vi toàn địa bàn hoặc liên ngành",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Chính sách - đề án",
+      "minutes": 4800,
+      "basis": "PL3 mục 1 - mức thông thường; nếu đặc biệt phức tạp dùng PP3; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP26",
+      "title": "Hồ sơ giải quyết chế độ, chính sách thông thường",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Chế độ - chính sách",
+      "minutes": 180,
+      "basis": "PL3 mục 18 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP27",
+      "title": "Hồ sơ chế độ, chính sách cần đối chiếu/xác minh nhiều nguồn",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Chế độ - chính sách",
+      "minutes": 360,
+      "basis": "PL3 mục 18 - mức phức tạp; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMTSM09",
+      "title": "Bộ tổng hợp ý kiến, kiến nghị của nhân dân",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Dân nguyện",
+      "minutes": 480,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 32; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMTSM10",
+      "title": "Cuộc đối thoại, tiếp xúc, vận động nhân dân",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Dân vận - đối thoại",
+      "minutes": 480,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 38; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP46",
+      "title": "Bảng/danh sách hoặc lượt cập nhật cơ sở dữ liệu",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Dữ liệu - cập nhật",
+      "minutes": 90,
+      "basis": "PL3 mục 33 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMTSM04",
+      "title": "Cuộc giám sát của MTTQ/tổ chức chính trị - xã hội",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Giám sát",
+      "minutes": 960,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 21; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMTSM05",
+      "title": "Báo cáo, kiến nghị sau giám sát/phản biện",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Giám sát - kiến nghị",
+      "minutes": 480,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 22; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMTSM02",
+      "title": "Kế hoạch giám sát, phản biện xã hội",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Giám sát - phản biện",
+      "minutes": 1200,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 3, 21; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMTSM06",
+      "title": "Hội nghị hiệp thương hoặc hội nghị phối hợp thống nhất hành động",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Hiệp thương - phối hợp",
+      "minutes": 1440,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 37; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP58",
+      "title": "Lượt hỗ trợ kỹ thuật, CNTT hoặc bảo trì thiết bị",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Hỗ trợ - kỹ thuật",
+      "minutes": 120,
+      "basis": "PL3 mục 45 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP57",
+      "title": "Lượt lái xe, hậu cần hoặc phục vụ",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Hỗ trợ - phục vụ",
+      "minutes": 120,
+      "basis": "PL3 mục 44 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP56",
+      "title": "Ca trực, bảo vệ hoặc vận hành hệ thống theo quy trình ổn định",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Hỗ trợ - trực",
+      "minutes": 480,
+      "basis": "PL3 mục 43 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP49",
+      "title": "Cuộc họp/hội nghị do cơ quan, bộ phận chủ trì",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Hội nghị - cuộc họp",
+      "minutes": 480,
+      "basis": "PL3 mục 36 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP35",
+      "title": "Đợt khảo sát, kiểm tra thực tế/hiện trường",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Khảo sát - hiện trường",
+      "minutes": 480,
+      "basis": "PL3 mục 24 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP34",
+      "title": "Đợt theo dõi, đôn đốc thực hiện kết luận/kiến nghị",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Kiểm tra - theo dõi",
+      "minutes": 120,
+      "basis": "PL3 mục 23 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP07",
+      "title": "Kế hoạch/chương trình/hướng dẫn định kỳ, phạm vi hẹp",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Kế hoạch - điều hành",
+      "minutes": 480,
+      "basis": "PL3 mục 3 - mức đơn giản; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP08",
+      "title": "Kế hoạch/chương trình/phương án chuyên đề, nhiều đầu mối",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Kế hoạch - điều hành",
+      "minutes": 1200,
+      "basis": "PL3 mục 3 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP43",
+      "title": "Chứng từ kế toán, thanh toán chuẩn",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Kế toán",
+      "minutes": 60,
+      "basis": "PL3 mục 30 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMTSM07",
+      "title": "Đợt/cuộc vận động, phong trào lớn trên địa bàn",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Phong trào - vận động",
+      "minutes": 2880,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 37; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMTSM03",
+      "title": "Hồ sơ phản biện xã hội/chuyên đề góp ý chính sách",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Phản biện xã hội",
+      "minutes": 1440,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 11; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP45",
+      "title": "Bộ số liệu tổng hợp đã kiểm tra, đối chiếu và chuẩn hóa",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Số liệu - thống kê",
+      "minutes": 240,
+      "basis": "PL3 mục 32 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP01",
+      "title": "Phiếu nghiên cứu, rà soát căn cứ và đề xuất phương án đơn giản",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Tham mưu - nghiên cứu",
+      "minutes": 120,
+      "basis": "Đối chiếu PL3 mục 10, 32, 33; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP03",
+      "title": "Hồ sơ lấy ý kiến, tổng hợp tiếp thu và chỉnh lý (thông thường)",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Tham mưu - phối hợp",
+      "minutes": 240,
+      "basis": "Đối chiếu PL3 mục 10, 11; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP02",
+      "title": "Hồ sơ/phương án trình lãnh đạo, cấp có thẩm quyền (thông thường)",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Tham mưu - trình",
+      "minutes": 480,
+      "basis": "Đối chiếu PL3 mục 7, 11; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP05",
+      "title": "Hồ sơ hoàn chỉnh, cập nhật và theo dõi sau kết quả",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Theo dõi - hồ sơ",
+      "minutes": 120,
+      "basis": "Đối chiếu PL3 mục 23, 34; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP15",
+      "title": "Ý kiến thẩm định, thẩm tra, phản biện chuyên môn thông thường",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Thẩm định - thẩm tra",
+      "minutes": 480,
+      "basis": "PL3 mục 11 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP16",
+      "title": "Ý kiến thẩm định, thẩm tra, phản biện nhiều nguồn hoặc nhạy cảm",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Thẩm định - thẩm tra",
+      "minutes": 1440,
+      "basis": "PL3 mục 11 - mức phức tạp; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP36",
+      "title": "Lượt tiếp công dân; tiếp nhận, phân loại đơn thư/kiến nghị/phản ánh",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Tiếp dân - đơn thư",
+      "minutes": 60,
+      "basis": "PL3 mục 25 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP48",
+      "title": "Lượt tra cứu, cung cấp thông tin/tài liệu",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Tra cứu - cung cấp",
+      "minutes": 30,
+      "basis": "PL3 mục 35 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP53",
+      "title": "Bài phát biểu, tham luận hoặc tài liệu phục vụ lãnh đạo",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Tuyên truyền - lãnh đạo",
+      "minutes": 240,
+      "basis": "PL3 mục 40 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP54",
+      "title": "Tin, bài, ấn phẩm hoặc tài liệu tuyên truyền thông thường/theo kế hoạch",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Tuyên truyền - thông tin",
+      "minutes": 120,
+      "basis": "PL3 mục 41 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP41",
+      "title": "Hồ sơ dự toán, quyết toán hoặc kế hoạch tài chính",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Tài chính - ngân sách",
+      "minutes": 480,
+      "basis": "PL3 mục 28 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP42",
+      "title": "Hồ sơ mua sắm, hợp đồng, nghiệm thu thông thường",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Tài chính - tài sản",
+      "minutes": 480,
+      "basis": "PL3 mục 29 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP44",
+      "title": "Hồ sơ kiểm kê, điều chuyển hoặc thanh lý tài sản thông thường theo quy trình",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Tài sản",
+      "minutes": 120,
+      "basis": "PL3 mục 31 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMTSM01",
+      "title": "Hồ sơ đoàn viên/hội viên và tổ chức trực thuộc",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Tổ chức - đoàn viên/hội viên",
+      "minutes": 180,
+      "basis": "A2 cấp xã/phường; đối chiếu PL3 mục 19; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP13",
+      "title": "Công văn trả lời, góp ý hoặc trao đổi nghiệp vụ thông thường, phạm vi hẹp",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Văn bản - hành chính",
+      "minutes": 120,
+      "basis": "PL3 mục 10 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP04",
+      "title": "Ý kiến, kết luận, quyết định hoặc thông báo kết quả cá biệt (thông thường)",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Văn bản - quyết định",
+      "minutes": 240,
+      "basis": "PL3 mục 8, 9; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP12",
+      "title": "Tờ trình kèm dự thảo văn bản/hồ sơ",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Văn bản - trình",
+      "minutes": 480,
+      "basis": "PL3 mục 7 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP14",
+      "title": "Công văn chỉ đạo, hướng dẫn; thông báo/kết luận điều hành",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Văn bản - điều hành",
+      "minutes": 240,
+      "basis": "PL3 mục 9 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP47",
+      "title": "Hồ sơ lập, chỉnh lý và lưu trữ tài liệu",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Văn thư - lưu trữ",
+      "minutes": 120,
+      "basis": "PL3 mục 34 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP37",
+      "title": "Vụ việc/phản ánh cần xác minh, xử lý ở mức thông thường",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Vụ việc - xử lý",
+      "minutes": 480,
+      "basis": "PL3 mục 26 - mức đơn giản; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP52",
+      "title": "Lớp tập huấn, bồi dưỡng do đơn vị tổ chức",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Đào tạo - bồi dưỡng",
+      "minutes": 1440,
+      "basis": "PL3 mục 39 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP55",
+      "title": "Đoàn công tác, tiếp khách hoặc hoạt động đối ngoại",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Đối ngoại - công tác",
+      "minutes": 480,
+      "basis": "PL3 mục 42 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    },
+    {
+      "code": "CXMT-SP22",
+      "title": "Hồ sơ hợp tác, thỏa thuận hoặc đối ngoại",
+      "group": "KHỐI MTTQ VÀ CÁC TỔ CHỨC CHÍNH TRỊ - XÃ HỘI | Đối ngoại - phối hợp",
+      "minutes": 480,
+      "basis": "PL3 mục 15 - mức thông thường; A2 mẫu xã/phường kế thừa dữ liệu CV1972/2209/2342."
+    }
+  ],
+  "supplements": [
+    {
+      "code": "GBS-01",
+      "title": "Nghiên cứu, cập nhật văn bản chuyên môn, nghiệp vụ mới có liên quan trực tiếp lĩnh vực phụ trách",
+      "scope": "Bao gồm đọc/cập nhật văn bản mới, hướng dẫn chuyên ngành, quy định mới; không phải nghiên cứu cho một hồ sơ/sản phẩm cụ thể",
+      "unit": "giờ/tháng",
+      "range": "4 – 6 – 8",
+      "condition": "B1-E; Tất cả 4 trục; TP + xã"
+    },
+    {
+      "code": "GBS-02",
+      "title": "Rà soát định kỳ dữ liệu, danh mục, sổ theo dõi, cơ sở dữ liệu",
+      "scope": "Rà soát hồ sơ đảng viên, cán bộ, danh sách đối tượng, danh mục nhiệm vụ/VTVL, sổ nghiệp vụ, dữ liệu quản lý",
+      "unit": "giờ/lần",
+      "range": "2 – 3 – 4",
+      "condition": "B1-E; Tất cả"
+    },
+    {
+      "code": "GBS-03",
+      "title": "Kiểm tra, đối chiếu, kiểm chứng nguồn số liệu trước khi tổng hợp/xác nhận",
+      "scope": "Đối chiếu sổ - hệ thống - báo cáo; kiểm tra chênh lệch; xác nhận số liệu B1/B2/C3, nhân lực, biên chế",
+      "unit": "giờ/lần",
+      "range": "1 – 2 – 4",
+      "condition": "B1-E; Tất cả"
+    },
+    {
+      "code": "GBS-04",
+      "title": "Rà soát thay đổi phân cấp, phân quyền, thẩm quyền, quy trình",
+      "scope": "Đối chiếu nhiệm vụ giao/nhận, phần còn lại của cấp trên, điều kiện thực hiện, quy trình sau sắp xếp",
+      "unit": "giờ/đợt",
+      "range": "2 – 4 – 8",
+      "condition": "B1-E hoặc A2; Đảng, HĐND, UBND; TP + xã"
+    },
+    {
+      "code": "GBS-05",
+      "title": "Giao ban nội bộ định kỳ",
+      "scope": "Giao ban tuần, giao ban bộ phận/phòng, họp cập nhật tiến độ ngắn",
+      "unit": "giờ/cuộc",
+      "range": "1 – 1.5 – 2",
+      "condition": "B1-E; Tất cả"
+    },
+    {
+      "code": "GBS-06",
+      "title": "Họp chuyên môn, họp tháng/quý, họp liên ngành, hội nghị chuyên đề",
+      "scope": "Họp chuyên môn nửa ngày, họp Ban Chỉ đạo/Tổ công tác thuộc đúng chuyên môn VTVL, hội nghị phối hợp",
+      "unit": "giờ/cuộc",
+      "range": "2 – 4 – 8",
+      "condition": "B1-E có điều kiện; Tất cả"
+    },
+    {
+      "code": "GBS-07",
+      "title": "Trao đổi, phối hợp xử lý nội dung cụ thể; báo cáo trực tiếp lãnh đạo",
+      "scope": "Trao đổi liên cơ quan, xin ý kiến chuyên môn, báo cáo vụ việc/tiến độ có kết quả hoặc đầu việc ghi nhận",
+      "unit": "giờ/lần",
+      "range": "0.5 – 1 – 2",
+      "condition": "B1-E có điều kiện; Tất cả"
+    },
+    {
+      "code": "GBS-08",
+      "title": "Hướng dẫn, hỗ trợ nghiệp vụ trực tiếp/online",
+      "scope": "Hướng dẫn đơn vị cấp dưới, cơ quan phối hợp; hỗ trợ nhập liệu, xử lý tình huống nghiệp vụ",
+      "unit": "giờ/buổi",
+      "range": "1 – 2 – 4",
+      "condition": "B1-E; Đảng, MTTQ, UBND; TP + xã"
+    },
+    {
+      "code": "GBS-09",
+      "title": "Theo dõi, đôn đốc tiến độ nhiệm",
+      "scope": "Rà bảng tiến độ, nhắc hạn, cập nhật",
+      "unit": "giờ/lần",
+      "range": "1 – 2 – 3",
+      "condition": "B1-E hoặc A2; Tất cả"
+    },
+    {
+      "code": "GBS-10",
+      "title": "Khảo sát, kiểm tra, giám sát, hậu kiểm tại cơ sở - nửa ngày",
+      "scope": "Làm việc tại đơn vị, kiểm tra hồ sơ, khảo sát hiện trạng, hậu kiểm sau phân cấp/chuyển giao",
+      "unit": "giờ/buổi",
+      "range": "3 – 4 – 4",
+      "condition": "B1-E hoặc A2; Tất cả 4 trục"
+    },
+    {
+      "code": "GBS-11",
+      "title": "Khảo sát, kiểm tra, giám sát, hậu kiểm tại cơ sở - cả ngày",
+      "scope": "Đợt làm việc trọn ngày, kiểm tra nhiều nội dung/địa điểm",
+      "unit": "giờ/ngày",
+      "range": "6 – 8 – 8",
+      "condition": "B1-E hoặc A2/PP3; Tất cả 4 trục"
+    },
+    {
+      "code": "GBS-12",
+      "title": "Thời gian di chuyển công vụ cần thiết trong ngày",
+      "scope": "Di chuyển giữa cơ quan và điểm khảo sát/kiểm tra theo phân công; di chuyển giữa nhiều điểm công tác",
+      "unit": "giờ/ngày",
+      "range": "0.5 – 2 – 4",
+      "condition": "B1-E có điều kiện; TP + xã"
+    },
+    {
+      "code": "GBS-13",
+      "title": "Xử lý văn bản đến/đi gắn với công việc chuyên môn",
+      "scope": "Tiếp nhận, đọc lướt, phân loại, chuyển xử lý, theo dõi văn bản đến; hoàn thiện thông",
+      "unit": "giờ/lô hoặc giờ/kỳ",
+      "range": "1 – 2 – 4",
+      "condition": "B1-E nếu là phụ trợ; A2-B1 nếu VTVL văn thư; Tất cả"
+    },
+    {
+      "code": "GBS-14",
+      "title": "Hoàn thiện trình ký, ký số, phát hành và cập nhật thông tin hệ thống",
+      "scope": "Gắn tệp, metadata, kiểm tra phụ lục/nơi nhận, xử lý lỗi ký số/phát hành lại",
+      "unit": "giờ/lô",
+      "range": "0.5 – 1 – 2",
+      "condition": "B1-E nếu phụ trợ; A2-B1 nếu VTVL văn thư/CNTT; Tất cả"
+    },
+    {
+      "code": "GBS-15",
+      "title": "Lập, hoàn thiện, sắp xếp, bàn giao/nộp lưu hồ sơ công việc",
+      "scope": "Hoàn thiện thành phần hồ sơ, mục lục, tệp điện tử, bàn giao/nộp lưu theo đợt",
+      "unit": "giờ/đợt",
+      "range": "1 – 2 – 4",
+      "condition": "B1-E nếu phụ trợ; A2-B1 nếu VTVL lưu trữ; Tất cả"
+    },
+    {
+      "code": "GBS-16",
+      "title": "In, scan, photocopy, đóng bộ tài liệu do chính VTVL phải thực hiện",
+      "scope": "In/phô tô/scan tài liệu họp, hồ sơ trình, đóng bộ phụ lục, sao tài liệu phục vụ nhiệm vụ",
+      "unit": "giờ/lô",
+      "range": "0.25 – 0.5 – 1",
+      "condition": "B1-E rất hạn chế; Tất cả"
+    },
+    {
+      "code": "GBS-17",
+      "title": "Giải trình, phản hồi, hiệu chỉnh dữ liệu/hồ sơ theo yêu cầu ngắn",
+      "scope": "Phản hồi phiếu rà soát, sửa số liệu, bổ sung căn cứ, giải trình ngắn không tạo báo cáo độc lập",
+      "unit": "giờ/lần",
+      "range": "0.5 – 1 – 2",
+      "condition": "B1-E; Tất cả"
+    },
+    {
+      "code": "GBS-18",
+      "title": "Làm sạch, chuẩn hóa, sao lưu dữ liệu định kỳ phục vụ nhiệm vụ",
+      "scope": "Chuẩn hóa tệp, loại trùng, kiểm tra cấu trúc, sao lưu, sắp xếp thư mục minh chứng",
+      "unit": "giờ/lần",
+      "range": "1 – 2 – 4",
+      "condition": "B1-E nếu phụ trợ; A2-B1 nếu VTVL dữ liệu/CNTT; Tất cả"
+    },
+    {
+      "code": "GBS-19",
+      "title": "Tham gia tập huấn/bồi dưỡng bắt buộc trực tiếp phục vụ VTVL",
+      "scope": "Tập huấn văn bản mới, quy trình, phần mềm, nghiệp vụ; trực tiếp hoặc trực tuyến",
+      "unit": "giờ/buổi/ngày",
+      "range": "4 – 4 – 8",
+      "condition": "B1-E; Tất cả"
+    },
+    {
+      "code": "GBS-20",
+      "title": "Trực cơ quan, trực lễ/Tết theo phân công đối với người không giữ VTVL trực chuyên trách",
+      "scope": "Trực bảo đảm hoạt động, trực lãnh đạo/đầu mối theo lịch phân công",
+      "unit": "giờ/ca",
+      "range": "4 – 8 – 8",
+      "condition": "B1-E có điều kiện; Tất cả"
+    },
+    {
+      "code": "GBS-21",
+      "title": "Trực tang chế/phục vụ tang lễ theo phân công chính thức",
+      "scope": "Trực lễ tang, phục vụ tang lễ, chuẩn bị/điều phối theo nhiệm vụ được giao",
+      "unit": "giờ/ca",
+      "range": "2 – 4 – 8",
+      "condition": "B1-E có điều kiện; Đảng, chính quyền; TP + xã"
+    },
+    {
+      "code": "GBS-22",
+      "title": "Nhiệm vụ chính trị cao điểm/đột xuất theo quyết định",
+      "scope": "Đại hội, bầu cử, chiến dịch, cao điểm rà soát, xử lý tình huống đột xuất",
+      "unit": "giờ/ngày",
+      "range": "4 – 8 – 8",
+      "condition": "B1- E/A2/D1-F tùy bản chất; Tất cả 4 trục"
+    },
+    {
+      "code": "GBS-23",
+      "title": "Cấp ủy/chi ủy, công tác đảng kiêm nhiệm ngoài VTVL chính",
+      "scope": "Họp cấp ủy, chuẩn bị nội dung, thực hiện phần việc đảng do người ở khối chuyên môn kiêm nhiệm",
+      "unit": "Theo thực tế",
+      "range": "None – None – None",
+      "condition": "D1-F hoặc VTVL/A2 công tác đảng tương ứng; Tất cả cơ quan có tổ chức đảng"
+    },
+    {
+      "code": "GBS-24",
+      "title": "Vai trò kiêm nhiệm",
+      "scope": "Kỳ họp/giám sát của đại",
+      "unit": "Theo thực tế",
+      "range": "None – None – None",
+      "condition": "D1-F hoặc A2/B1 nếu đúng"
+    },
+    {
+      "code": "GBS-25",
+      "title": "Công việc chỉ đo được tổng giờ, không có sản lượng hợp lý",
+      "scope": "Ví dụ một chuỗi phối hợp/duy trì thường xuyên có lịch/phiếu ghi giờ nhưng không thể tạo sản lượng hoặc phút/SP có ý nghĩa",
+      "unit": "giờ/kỳ",
+      "range": "None – None – None",
+      "condition": "B1-E; Tất cả"
+    }
+  ]
+}
