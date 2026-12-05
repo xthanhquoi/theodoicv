@@ -3,7 +3,7 @@ import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'htt
 import {getFirestore,collection,doc,getDoc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import {config} from './firebase-config.mjs';
 import {render} from './view.mjs';
-import {animateArtwork} from './motion.mjs';
+import {animateArtwork} from './motion.mjs?v=7';
 import {applyAction,publish,filterTasks,publicView,manages,today} from './model.mjs';
 import {completion,boardPeriod,withinBoardPeriod,progressOf} from './workflow.mjs';
 
