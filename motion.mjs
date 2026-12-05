@@ -1,7 +1,7 @@
 // Keep the original bitmap as the resting and reduced-motion state.
 export function vortexStrength(elapsed) {
-  const position=elapsed%5000;
-  return position<950 ? 0 : Math.sin((position-950)/4050*Math.PI)**2;
+  const position=elapsed%7000;
+  return position<1100 ? 0 : Math.sin((position-1100)/5900*Math.PI)**2;
 }
 
 export function animateArtwork(root) {
@@ -12,14 +12,14 @@ export function animateArtwork(root) {
   const context=canvas?.getContext('2d');
   if (!art || !context || !control) return () => {};
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let paused=false, frame=0;
+  let paused=reduced.matches, frame=0;
   function settle() {
     cancelAnimationFrame(frame);
     panel.classList.remove('art-in-motion');
   }
   function schedule() {
     settle();
-    if (!paused && !reduced.matches && !document.hidden && art.complete && art.naturalWidth) play();
+    if (!paused && !document.hidden && art.complete && art.naturalWidth) play();
   }
   function play() {
     const {width,height}=panel.getBoundingClientRect();
@@ -50,7 +50,7 @@ export function animateArtwork(root) {
       context.clearRect(0,0,width,height);
       for (const p of pieces) {
         const spread=Math.max(0,(wave-p.delay)/(1-p.delay));
-        const angle=spread*(1.1-p.delay*2);
+        const angle=spread*(Math.PI*2-p.delay*3);
         const pull=1-.53*spread;
         const cx=centerX+(p.dx*Math.cos(angle)-p.dy*Math.sin(angle))*pull;
         const cy=centerY+(p.dx*Math.sin(angle)+p.dy*Math.cos(angle))*pull;
@@ -66,7 +66,7 @@ export function animateArtwork(root) {
     frame=requestAnimationFrame(draw);
   }
   function sync() {
-    control.hidden=reduced.matches;
+    control.hidden=false;
     control.setAttribute('aria-pressed',String(paused));
     control.querySelector('span').textContent=paused?'Bật chuyển động':'Tạm dừng chuyển động';
     schedule();
@@ -75,7 +75,7 @@ export function animateArtwork(root) {
     paused=!paused;
     sync();
   };
-  const preference=()=>sync();
+  const preference=()=>{paused=reduced.matches;sync()};
   control.addEventListener('click',toggle);
   art.addEventListener('load',schedule);
   document.addEventListener('visibilitychange',schedule);

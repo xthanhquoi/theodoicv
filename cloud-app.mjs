@@ -28,12 +28,12 @@ function listen(group,handler) {
     visibleUpdate();
   });
 }
-listen('board',s=>{board=readRows(s);});
+
 onAuthStateChanged(auth,async user=>{
   const ticket=++previousAuth;
   subscriptions.forEach(stop=>stop());
   subscriptions=[];
-  profile=null;pending=null;
+  profile=null;pending=null;board=[];draw();
   tasks=[];
   people=[];events=[];
   if (user) {
@@ -44,9 +44,11 @@ onAuthStateChanged(auth,async user=>{
       if (!profile) banner='Tài khoản đã đăng nhập nhưng chưa được cấp quyền cho kho công việc.';
       subscriptions.push(onSnapshot(ref('people',user.uid),snap=>{
         const p=snap.data();
-        if(profile&&(!p?.active||p.role!==profile.role||p.label!==profile.label)){profile=null;tasks=[];people=[];events=[];signOut(auth);visit('/login')}
+        if(!profile&&p?.active){location.reload();return}
+        if(profile&&(!p?.active||p.role!==profile.role||p.label!==profile.label)){profile=null;tasks=[];people=[];events=[];board=[];draw();signOut(auth);visit('/login')}
       }));
       if(profile?.role==='admin')subscriptions.push(onSnapshot(collection(db,'tdcv_nhatky'),s=>{events=readRows(s).map(h=>({...h,at:h.at?.toDate().toISOString()||new Date().toISOString()}));visibleUpdate()},()=>notify('Không đọc được nhật ký.')));
+      if(profile)subscriptions.push(listen('board',s=>{board=readRows(s);}));
       if (manages(profile)) {
         subscriptions.push(listen('people',s=>{people=s.docs.map(d=>({...d.data(),name:d.id}));}));
         subscriptions.push(listen('tasks',s=>{tasks=readRows(s);}));
@@ -64,7 +66,7 @@ function draw() {
   const common={user:profile,managed,admin:managed,canAssign:managed && ['leader','admin'].includes(profile.role),canIntake:managed && ['clerk','admin'].includes(profile.role),
     role:({admin:'Quản trị',leader:'Trưởng ban',clerk:'Văn thư',staff:'Cán bộ',deputy:'Phó Trưởng ban'})[profile?.role] || '',users:people,catalog,query:url.searchParams,today:date,error:banner};
   let context;
-  if (url.pathname==='/login') context={error:banner};
+  if (!profile) context={error:banner};
   else if (url.pathname==='/cong-khai' || !managed) {
     const period=boardPeriod(url.searchParams,date);
     const matches=publicView(board.filter(t=>withinBoardPeriod(t.assigned,period)),url.searchParams.get('q') || '',date);
@@ -91,6 +93,7 @@ function draw() {
     const note=document.createElement('p');note.className='error';note.setAttribute('role','status');note.textContent=banner;
     area.querySelector('main').prepend(note);
   }
+  if(!profile)area.querySelector('a[href="#/cong-khai"]')?.remove();
   destroyMotion=animateArtwork(area);
 }
 function notify(message) {
