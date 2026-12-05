@@ -1,7 +1,7 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
+import {EmailAuthProvider,reauthenticateWithCredential,updatePassword,getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import {getFirestore,collection,doc,getDoc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import {config} from './firebase-config.mjs';
+import {config} from './firebase-config.mjs?v=10';
 import {render} from './view.mjs?v=9';
 import {animateArtwork} from './motion.mjs?v=9';
 import {applyAction,publish,filterTasks,publicView,manages,today} from './model.mjs';
@@ -88,12 +88,17 @@ function draw() {
   for (const node of parsed.querySelectorAll('a[href^="/"]')) node.setAttribute('href','#'+node.getAttribute('href'));
   for (const node of parsed.querySelectorAll('img[src^="/"]')) node.setAttribute('src','.'+node.getAttribute('src'));
   destroyMotion?.();
-  area.replaceChildren(...parsed.body.childNodes);if(area.querySelector('[autocomplete=username]'))area.querySelector('[autocomplete=username]').placeholder='Email Firebase';
+  area.replaceChildren(...parsed.body.childNodes);if(area.querySelector('[autocomplete=username]'))area.querySelector('[autocomplete=username]').placeholder='Tên đăng nhập hoặc email';
   if (context.page==='public' && banner) {
     const note=document.createElement('p');note.className='error';note.setAttribute('role','status');note.textContent=banner;
     area.querySelector('main').prepend(note);
   }
   if(!profile)area.querySelector('a[href="#/cong-khai"]')?.remove();
+  if(profile){
+    const menu=document.createElement('details');menu.className='panel';
+    menu.innerHTML='<summary style="cursor:pointer;padding:12px">Đổi mật khẩu của tôi</summary><form class="identity" method="post" action="/password"><label>Mật khẩu hiện tại<input type="password" name="current" autocomplete="current-password" required></label><label>Mật khẩu mới<input type="password" name="next" minlength="10" autocomplete="new-password" required></label><label>Nhập lại mật khẩu mới<input type="password" name="repeat" autocomplete="new-password" required></label><button class="primary">Lưu mật khẩu</button></form>';
+    area.querySelector('main')?.append(menu);
+  }
   destroyMotion=animateArtwork(area);
 }
 function notify(message) {
@@ -138,9 +143,15 @@ area.addEventListener('submit',async event=>{
   if (button) button.disabled=true;
   try {
     banner='';
+    if(target==='/password'){
+      const u=auth.currentUser,next=String(fields.get('next'));
+      if(!u||!profile||next.length<10||next!==fields.get('repeat')||next===fields.get('current'))throw Error('Chọn mật khẩu mới từ 10 ký tự và nhập lại chính xác.');
+      await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,String(fields.get('current'))));
+      await updatePassword(u,next);await signOut(auth);banner='Đã đổi mật khẩu. Vui lòng đăng nhập lại.';visit('/login');return;
+    }
     if (target==='/login') {
-      const email=String(fields.get('name')).trim();
-      if (!email.includes('@')) throw new Error('Nhập địa chỉ email đăng nhập Firebase.');
+      const login=String(fields.get('name')).trim().toLowerCase();
+      const email=login.includes('@')?login:login+'@theodoicv.local';
       await signInWithEmailAndPassword(auth,email,String(fields.get('password')));
     } else if (target==='/logout') { await signOut(auth);visit('/cong-khai'); }
     else if(target==='/migrate')await migrate(fields);

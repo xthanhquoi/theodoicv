@@ -1,6 +1,6 @@
 export const config = {
-  "apiKey": "AIzaSyCQ76QflnSubWykjfecofDoEefxv6CtV0c",
-  "authDomain": "theo-doi-chi-tieu-nq-thanhquoi.firebaseapp.com",
-  "projectId": "theo-doi-chi-tieu-nq-thanhquoi",
-  "appId": "1:122975262968:web:241e05879f58c50c44430d"
+  "apiKey": "AIzaSyBcKkbp5ec7y4a4USkmkolHlMpBcMXz9eY",
+  "authDomain": "theodoicv-thanhquoi.firebaseapp.com",
+  "projectId": "theodoicv-thanhquoi",
+  "appId": "1:314024968394:web:0ec28171a7c7006e5b7433"
 };
