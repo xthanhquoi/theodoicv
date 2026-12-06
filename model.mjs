@@ -34,9 +34,9 @@ export function applyAction({form, previous, user, people, catalog, id, timestam
     event=user.role==='admin'?'Quản trị tiếp nhận':'Văn thư tiếp nhận';
   } else if (action==='assign') {
     must(['leader','admin'].includes(user.role) && previous && (previous.phase==='intake' || isOpen(previous.phase)),'Chỉ Trưởng ban được phân công việc đã tiếp nhận.');
-    const owner=read(form,'owner',128), ownerLabel=people.find(p=>p.name===owner)?.label;
+    const owner=read(form,'owner',128), ownerLabel=people.find(p=>p.role!=='admin'&&p.name===owner)?.label;
     const partners=[...new Set(form.getAll('partners'))];
-    const partnerLabels=partners.map(key=>people.find(p=>p.name===key)?.label);
+    const partnerLabels=partners.map(key=>people.find(p=>p.role!=='admin'&&p.name===key)?.label);
     const title=read(form,'title'), deadline=day(form,'deadline'), assigned=day(form,'assigned') || calendarDay;
     const product=read(form,'product',40), entry=catalog.products.find(p=>p.code===product);
     const quantity=Number(form.get('quantity'));

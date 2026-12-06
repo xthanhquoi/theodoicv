@@ -174,8 +174,8 @@ function task(c) {
     const contents = area('Nội dung công việc','title',current('title'),true) +
       input('Văn bản hoặc nguồn giao','reference',current('reference')) +
       `<div class="pair">${input('Ngày giao','assigned',current('assigned',t?.assigned || c.today),'date')}${input('Hạn nộp','deadline',current('deadline',t?.deadline || suggestedDue),'date')}</div>` +
-      select('Người chủ trì','owner',option('','Chọn tài khoản',current('owner'))+c.users.filter(u=>u.active!==false&&u.active!==0).map(u=>option(u.name,u.label,current('owner'))).join('')) +
-      `<fieldset><legend>Người phối hợp</legend><div class="checklist">${c.users.filter(u=>u.active!==false&&u.active!==0).map(u=>`<label><input name="partners" value="${e(u.name)}" type="checkbox"${attr('checked',partners.includes(u.name))}>${e(u.label)}</label>`).join('')}</div></fieldset>` +
+      select('Người chủ trì','owner',option('','Chọn tài khoản',current('owner'))+c.users.filter(u=>u.role!=='admin'&&u.active!==false&&u.active!==0).map(u=>option(u.name,u.label,current('owner'))).join('')) +
+      `<fieldset><legend>Người phối hợp</legend><div class="checklist">${c.users.filter(u=>u.role!=='admin'&&u.active!==false&&u.active!==0).map(u=>`<label><input name="partners" value="${e(u.name)}" type="checkbox"${attr('checked',partners.includes(u.name))}>${e(u.label)}</label>`).join('')}</div></fieldset>` +
       select('Sản phẩm theo phụ lục 342','product',option('','Chưa gắn mã sản phẩm',current('product',t?.product || t?.suggested))+c.catalog.products.map(p=>option(p.code,p.code+' · '+p.title+' · '+p.minutes+' phút',current('product',t?.product || t?.suggested))).join('')) +
       input('Số lượng sản phẩm','quantity',current('quantity') ?? 1,'number') +
       (t && t.phase !== 'intake' ? input('Lý do đổi hạn, nếu đổi','reason',current('reason')) : '');

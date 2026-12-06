@@ -4,9 +4,9 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-
 import {EmailAuthProvider,reauthenticateWithCredential,updatePassword,getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import {getFirestore,collection,doc,setDoc,getDoc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import {config} from './firebase-config.mjs?v=10';
-import {render} from './view.mjs?v=9';
+import {render} from './view.mjs?v=14';
 import {animateArtwork} from './motion.mjs?v=11';
-import {applyAction,publish,filterTasks,publicView,manages,today} from './model.mjs?v=11';
+import {applyAction,publish,filterTasks,publicView,manages,today} from './model.mjs?v=14';
 import {completion,boardPeriod,withinBoardPeriod,progressOf} from './workflow.mjs';
 
 const area=document.querySelector('#cloud-app');
@@ -71,7 +71,7 @@ function draw() {
   dirty=false;
   const url=route(), date=today(), managed=manages(profile);
   const common={user:profile,managed,admin:managed,canAssign:managed && ['leader','admin'].includes(profile.role),canIntake:managed && ['clerk','admin'].includes(profile.role),
-    role:({admin:'Quản trị',leader:'Trưởng ban',clerk:'Văn thư',staff:'Cán bộ',deputy:'Phó Trưởng ban'})[profile?.role] || '',users:people,catalog,query:url.searchParams,today:date,error:banner};
+    role:profile?.position||({admin:'Quản trị',leader:'Trưởng ban',clerk:'Văn thư',staff:'Cán bộ',deputy:'Phó Trưởng ban'})[profile?.role] || '',users:people,catalog,query:url.searchParams,today:date,error:banner};
   let context;
   if (!profile) context={error:banner};
   else if (url.pathname==='/cong-khai' || !managed) {
@@ -112,7 +112,7 @@ function draw() {
     const name=area.querySelector('.session>span'),identity=document.createElement('a');
     identity.href='#/profile';identity.className='identityLink';identity.title='Mở hồ sơ cá nhân';
     identity.innerHTML=avatar(profile,info.photo);
-    name.replaceWith(identity);identity.append(name);identity.insertAdjacentHTML('beforeend','<small>Hồ sơ ›</small>');
+    name.replaceWith(identity);identity.append(name);
     const note=banner?'<p role="status">'+esc(banner)+'</p>':'';
     if(!info.changed&&!skip){
       main.innerHTML='<div class="firstPass">'+note+changeForm(true)+'<button id="later">Để sau trong phiên này</button></div>';
@@ -240,7 +240,7 @@ async function account(f){
  try{await runTransaction(db,async tx=>{
    const old=(await tx.get(target)).data();
    if(fresh?!!old:!old||(old.version||0)!==Number(f.get('version')))throw Error('Hồ sơ đã tồn tại hoặc vừa thay đổi.');
-   const next={label,role,active,version:(old?.version||0)+1,log:log.id};
+   const next={...(old?.position?{position:old.position}:{}),label,role,active,version:(old?.version||0)+1,log:log.id};
    tx.set(target,next,{merge:true});
    const desc=a=>a.label+' · '+a.role+' · '+(a.active?'Hoạt động':'Đã khóa');
    tx.set(log,{actor,by,at:serverTimestamp(),target:name,event:fresh?'Cấp tài khoản':'Cập nhật quyền',detail:(old?desc(old)+' → ':'')+desc(next)});
