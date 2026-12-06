@@ -62,7 +62,7 @@ function progressBoard(rows, managed, canOpen) {
       <div class="stage-meta">${icon('user')}${e(owner || 'Chưa phân công')}</div>
       ${!managed && t.partners ? `<div class="stage-meta">${icon('users')}Phối hợp: ${e(t.partners)}</div>` : ''}
       ${t.deadline ? `<div class="stage-meta">${icon('calendar')}Hạn: ${stamp(t.deadline)}</div>` : ''}
-      ${statusCell(t.alert, result, t.phase)}${progressOf(t) !== null || t.phase === 'submitted' ? progressCell(t) : ''}${result ? `<div class="stage-meta">Xong ${stamp(t.finished)} · ${e(elapsed(result))}</div>` : ''}
+      ${statusCell(t.alert, result, t.phase)}${progressOf(t) !== null || t.phase === 'submitted' ? progressCell(t) : ''}${result ? `<div class="stage-meta">Xong ${stamp(t.finished)} · ${elapsed(result)}</div>` : ''}
       ${t.output ? `<div class="stage-meta">${icon('file')}${e(t.output.number)} · ${e(t.output.title)}</div>` : ''}</li>`;
     }).join('')}</ol>` : '<p class="stage-empty">Chưa có nhiệm vụ</p>'}</section>`;
   }).join('')}</div>`;
@@ -173,7 +173,7 @@ function task(c) {
       <dt>Sản phẩm</dt><dd>${e(p ? p.code + ' · ' + p.title : 'Chưa gắn mã')}</dd>
       <dt>Phút kế hoạch</dt><dd>${t.minutes != null ? e(t.minutes * t.quantity) : '—'}</dd>
       <dt>Ngày hoàn thành</dt><dd>${stamp(t.phase === 'done' ? t.finished : '')}</dd>
-      ${result ? `<dt>Thời gian thực tế</dt><dd>${e(elapsed(result))}</dd><dt>So với hạn giao</dt><dd>${e(variance(result) || '—')}</dd>` : ''}
+      ${result ? `<dt>Thời gian thực tế</dt><dd>${elapsed(result)}</dd><dt>So với hạn giao</dt><dd>${e(variance(result) || '—')}</dd>` : ''}
       ${t.output ? `<dt>Văn bản đầu ra</dt><dd><strong>${e(t.output.number)}</strong> · ${stamp(t.output.issued)}<br>${e(t.output.title)}${t.output.url ? '<br>' + outLink(t.output.url, 'Mở văn bản') : ''}</dd>` : ''}</dl>`);
   if (t.submission && ['submitted', 'returned', 'done'].includes(t.phase)) sections += panel('Kết quả chủ trì báo', `<dl><dt>Ngày hoàn thành</dt><dd>${stamp(t.submission.at)}</dd><dt>Người báo</dt><dd>${e(t.submission.by)}</dd><dt>Tóm tắt</dt><dd>${e(t.submission.note || '—')}</dd>${t.submission.url ? `<dt>Sản phẩm</dt><dd>${outLink(t.submission.url, 'Mở sản phẩm')}</dd>` : ''}</dl>${t.phase === 'submitted' ? '<p class="muted">Văn thư xem lại sản phẩm và duyệt: đạt thì ghi văn bản đầu ra để hoàn thành; chưa đạt thì trả bổ sung cho người chủ trì.</p>' : ''}`);
   if (act.report) sections += panel('Báo tiến độ', '<p class="muted">Cập nhật tỷ lệ hoàn thành và vướng mắc (nếu có). Tỷ lệ hiện trên Bảng phân công, ghi chú lưu trong lịch sử.</p>' + transaction(c, 'report',
