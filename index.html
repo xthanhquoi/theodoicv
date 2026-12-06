@@ -2,12 +2,31 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Theo dõi công việc | Thạnh Quới</title>
-  <link rel="icon" href="./co-dang.png">
-  <link rel="stylesheet" href="./style.css?v=14">
-  <script type="module" src="./cloud-app.mjs?v=14"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Theo dõi công việc | Ban Xây dựng Đảng xã Thạnh Quới</title>
+  <meta name="description" content="Theo dõi tiếp nhận, phân công, tiến độ và kết quả công việc của Ban Xây dựng Đảng xã Thạnh Quới. Chỉ dành cho tài khoản nội bộ.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#3b1225">
+  <meta property="og:title" content="Theo dõi công việc · Ban Xây dựng Đảng xã Thạnh Quới">
+  <meta property="og:description" content="Tiếp nhận · phân công · báo tiến độ · ghi kết quả · báo cáo. Đăng nhập bằng tài khoản nội bộ.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://xthanhquoi.github.io/theodoicv/">
+  <meta property="og:image" content="https://xthanhquoi.github.io/theodoicv/anh-chia-se.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Theo dõi công việc – Ban Xây dựng Đảng xã Thạnh Quới">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./co-dang.png" type="image/png">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Theo dõi CV">
+  <link rel="stylesheet" href="./style.css?v=15">
+  <script type="module" src="./cloud-app.mjs?v=15" onerror="document.querySelector('#cloud-app').innerHTML='<main class=&quot;boot&quot;><p class=&quot;error&quot;>Không tải được ứng dụng. Kiểm tra kết nối mạng rồi tải lại trang.</p></main>'"></script>
+  <style>.boot{min-height:70vh;display:grid;place-items:center;text-align:center;color:#5b4a58}.boot .spin{width:38px;height:38px;border-radius:50%;border:4px solid #ead7dd;border-top-color:#a71932;margin:0 auto 14px;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}</style>
 </head>
-<body><div id="cloud-app"><main><p>Đang kết nối kho công việc…</p></main></div></body>
+<body>
+  <div id="cloud-app"><main class="boot"><div><div class="spin" aria-hidden="true"></div><p>Đang kết nối kho công việc…</p></div></main></div>
+  <noscript><p style="padding:24px">Trang cần bật JavaScript để hoạt động.</p></noscript>
+  <script>setTimeout(function(){var m=document.querySelector('#cloud-app .boot p');if(m&&!document.querySelector('#cloud-app header')&&!document.querySelector('#cloud-app .login'))m.textContent='Kết nối chậm hơn bình thường. Nếu trang không hiện sau ít phút, hãy tải lại hoặc kiểm tra mạng.';},15000);</script>
+</body>
 </html>
-

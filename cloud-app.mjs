@@ -1,306 +1,491 @@
-import {eyes,changeForm,recovery,avatar,compress,profilePage,personalPage,personalFile,esc} from './personal.mjs?v=13';
-let info={},skip=false,dirty=false;
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
-import {EmailAuthProvider,reauthenticateWithCredential,updatePassword,getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
-import {getFirestore,collection,doc,setDoc,getDoc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import {config} from './firebase-config.mjs?v=10';
-import {render} from './view.mjs?v=14';
-import {animateArtwork} from './motion.mjs?v=11';
-import {applyAction,publish,filterTasks,publicView,manages,today} from './model.mjs?v=14';
-import {completion,boardPeriod,withinBoardPeriod,progressOf} from './workflow.mjs';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
+import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, inMemoryPersistence, setPersistence, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
+import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+import { config } from './firebase-config.mjs?v=15';
+import { render } from './view.mjs?v=15';
+import { animateArtwork, animateIllustrations } from './motion.mjs?v=15';
+import { applyAction, publish, filterTasks, publicView, manages, today, status } from './model.mjs?v=15';
+import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames } from './workflow.mjs?v=15';
+import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=15';
+import { audit } from './ra-soat.mjs?v=15';
 
-const area=document.querySelector('#cloud-app');
-const catalog=await fetch('./catalog.json').then(r=>r.json());
-const app=initializeApp(config,'theo-doi-cong-viec');
-const auth=getAuth(app), db=getFirestore(app);
-const paths={people:'tdcv_nguoi',tasks:'tdcv_nhiemvu',board:'tdcv_bangphancong'};
-let profile=null, people=[], tasks=[], board=[], subscriptions=[], previousAuth=0, banner='', destroyMotion;
-const readRows=snapshot=>snapshot.docs.map(d=>d.data());
-const ref=(group,id)=>doc(db,paths[group],id);
-const route=()=>new URL(location.hash.slice(1) || '/','https://cong-viec.invalid');
-const visit=path=>{ if(location.hash==='#'+path) draw(); else location.hash=path; };
-const countStatuses=rows=>rows.reduce((out,t)=>(out[t.alert]=(out[t.alert] || 0)+1,out),Object.create(null));
+const area = document.querySelector('#cloud-app');
+const catalog = await fetch('./catalog.json?v=15').then(r => r.json());
+const app = initializeApp(config, 'theo-doi-cong-viec');
+const auth = getAuth(app), db = getFirestore(app);
+const paths = { people: 'tdcv_nguoi', tasks: 'tdcv_nhiemvu', board: 'tdcv_bangphancong', log: 'tdcv_nhatky', hoso: 'tdcv_hoso' };
+const ADMIN_MAIL = 'ltminh69@gmail.com';
+let profile = null, info = {}, people = [], tasks = [], board = [], events = [], hoso = null, subscriptions = [], ticket = 0;
+let banner = '', notice = '', noticeUntil = 0, skip = false, dirty = false, stale = false, pending = null, destroyMotion, secondary, auditResult = null;
+let ownTasks = { owner: new Map(), partner: new Map() }, loaded = { board: false, tasks: false };
+let recoverMode = false, recoverTimer = 0;
+const rows = snapshot => snapshot.docs.map(d => d.data());
+let noticeRoute = '';
+const say = message => { notice = message; noticeUntil = Date.now() + 7000; noticeRoute = ''; };
+const ref = (group, id) => doc(db, paths[group], id);
+const route = () => new URL(location.hash.slice(1) || '/', 'https://cong-viec.invalid');
+const visit = path => { if (location.hash === '#' + path) draw(); else location.hash = path; };
+const fmt = d => d ? d.split('-').reverse().join('/') : '—';
+const countStatuses = list => list.reduce((out, t) => { out[t.alert] = (out[t.alert] || 0) + 1; if (t.phase === 'returned' && t.alert !== 'Trả bổ sung') out['Trả bổ sung'] = (out['Trả bổ sung'] || 0) + 1; return out; }, Object.create(null));
+const byStatus = (list, st) => st ? list.filter(t => t.alert === st || (st === 'Trả bổ sung' && t.phase === 'returned')) : list;
+
+// Danh dau da xem de chuong thong bao biet viec nao co cap nhat moi.
+const seenKey = () => 'tdcv_seen_' + (profile?.name || '');
+const loadSeen = () => { try { return JSON.parse(localStorage.getItem(seenKey()) || '{}'); } catch { return {}; } };
+const markSeen = t => { if (!profile || !t) return; const s = loadSeen(); if ((s[t.id] || 0) < t.revision) { s[t.id] = t.revision; try { localStorage.setItem(seenKey(), JSON.stringify(s)); } catch { /* bo nho day */ } } };
+
 function visibleUpdate() {
-  if(dirty)return;const active=document.activeElement;
-  if (!active?.matches('input,textarea,select') && !area.querySelector('#preview button,details[open] form')) draw();
+  const active = document.activeElement;
+  if (dirty || active?.matches('input,textarea,select') || area.querySelector('#preview button,details[open] form,dialog[open]')) { stale = true; showStaleChip(); return; }
+  draw();
 }
-function listen(group,handler) {
-  return onSnapshot(collection(db,paths[group]),snapshot=>{handler(snapshot);visibleUpdate();},()=>{
-    banner='Kho công việc chưa cấp quyền đọc. Kiểm tra cấu hình và quy tắc Firebase.';
+function showStaleChip() {
+  if (document.querySelector('.refresh-chip')) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'refresh-chip';
+  b.textContent = 'Có cập nhật mới · Làm mới';
+  b.onclick = () => { dirty = false; draw(); };
+  document.body.append(b);
+}
+function listen(group, handler, onError) {
+  return onSnapshot(collection(db, paths[group]), snapshot => { handler(snapshot); visibleUpdate(); }, () => {
+    if (onError) onError(); else banner = 'Kho công việc chưa cấp quyền đọc. Kiểm tra cấu hình và quy tắc Firebase.';
     visibleUpdate();
   });
 }
+function subscribe(uid) {
+  subscriptions.push(onSnapshot(ref('people', uid), snap => {
+    const p = snap.data();
+    if (!profile && p?.active) { location.reload(); return; }
+    if (!profile) return;
+    if (!p?.active || p.role !== profile.role || p.label !== profile.label) {
+      profile = null; tasks = []; people = []; events = []; board = [];
+      banner = 'Quyền truy cập của tài khoản vừa thay đổi. Vui lòng đăng nhập lại.';
+      signOut(auth); visit('/login');
+    } else if (p.position !== profile.position) { profile = { ...p, name: uid }; visibleUpdate(); }
+  }, () => {}));
+  if (!profile) return;
+  subscriptions.push(listen('board', s => { board = rows(s); loaded.board = true; }));
+  if (manages(profile)) {
+    subscriptions.push(listen('people', s => { people = s.docs.map(d => ({ ...d.data(), name: d.id })); }));
+    subscriptions.push(listen('tasks', s => { tasks = rows(s); loaded.tasks = true; }));
+  } else {
+    // Nguoi chu tri / phoi hop chi doc nhiem vu cua minh (quy tac v15).
+    const col = collection(db, paths.tasks);
+    const merge = () => { tasks = [...new Map([...ownTasks.partner, ...ownTasks.owner]).values()]; loaded.tasks = true; };
+    const fail = () => { loaded.tasks = true; loaded.denied = true; visibleUpdate(); };
+    subscriptions.push(onSnapshot(query(col, where('owner', '==', uid)), s => { ownTasks.owner = new Map(s.docs.map(d => [d.id, d.data()])); merge(); visibleUpdate(); }, fail));
+    subscriptions.push(onSnapshot(query(col, where('partners', 'array-contains', uid)), s => { ownTasks.partner = new Map(s.docs.map(d => [d.id, d.data()])); merge(); visibleUpdate(); }, fail));
+  }
+  if (profile.role === 'admin') {
+    subscriptions.push(onSnapshot(collection(db, paths.log), s => { events = rows(s).map(h => ({ ...h, at: h.at?.toDate?.().toISOString() || new Date().toISOString() })); visibleUpdate(); }, () => notify('Không đọc được nhật ký tài khoản.')));
+    subscriptions.push(onSnapshot(collection(db, paths.hoso), s => { hoso = Object.fromEntries(s.docs.map(d => { const { photo, ...rest } = d.data(); return [d.id, rest]; })); visibleUpdate(); }, () => { hoso = null; }));
+  }
+}
 
-onAuthStateChanged(auth,async user=>{
-  const ticket=++previousAuth;
-  subscriptions.forEach(stop=>stop());
-  subscriptions=[];
-  info={};skip=false;profile=null;pending=null;board=[];draw();
-  tasks=[];
-  people=[];events=[];
+onAuthStateChanged(auth, async user => {
+  const mine = ++ticket;
+  subscriptions.forEach(stop => stop());
+  subscriptions = [];
+  profile = null; info = {}; people = []; tasks = []; board = []; events = []; hoso = null; pending = null; skip = false; auditResult = null;
+  ownTasks = { owner: new Map(), partner: new Map() }; loaded = { board: false, tasks: false };
   if (user) {
     try {
-      const record=await getDoc(ref('people',user.uid));
-      if (ticket!==previousAuth) return;
-      if(record.data()?.active===true){
-        const own=await getDoc(doc(db,'tdcv_hoso',user.uid));
-        if(ticket!==previousAuth)return;
-        info=own.data()||{};profile={...record.data(),name:user.uid};
-      }
-      if (!profile) banner='Tài khoản đã đăng nhập nhưng chưa được cấp quyền cho kho công việc.';
-      subscriptions.push(onSnapshot(ref('people',user.uid),snap=>{
-        const p=snap.data();
-        if(!profile&&p?.active){location.reload();return}
-        if(profile&&(!p?.active||p.role!==profile.role||p.label!==profile.label)){profile=null;tasks=[];people=[];events=[];board=[];draw();signOut(auth);visit('/login')}
-      }));
-      if(profile?.role==='admin')subscriptions.push(onSnapshot(collection(db,'tdcv_nhatky'),s=>{events=readRows(s).map(h=>({...h,at:h.at?.toDate().toISOString()||new Date().toISOString()}));visibleUpdate()},()=>notify('Không đọc được nhật ký.')));
-      if(profile)subscriptions.push(listen('board',s=>{board=readRows(s);}));
-      if (manages(profile)) {
-        subscriptions.push(listen('people',s=>{people=s.docs.map(d=>({...d.data(),name:d.id}));}));
-        subscriptions.push(listen('tasks',s=>{tasks=readRows(s);}));
-      }
+      const record = await getDoc(ref('people', user.uid));
+      if (mine !== ticket) return;
+      if (record.data()?.active === true) {
+        profile = { ...record.data(), name: user.uid };
+        try { const own = await getDoc(doc(db, paths.hoso, user.uid)); if (mine !== ticket) return; info = own.data() || {}; } catch { info = {}; }
+      } else banner = 'Tài khoản đã đăng nhập nhưng chưa được cấp quyền hoặc đã bị khóa trong ứng dụng công việc.';
     } catch {
-      if (ticket!==previousAuth) return;
-      banner='Chưa đọc được hồ sơ phân quyền của ứng dụng công việc.';
+      if (mine !== ticket) return;
+      banner = 'Chưa đọc được hồ sơ phân quyền. Kiểm tra kết nối mạng rồi tải lại trang.';
     }
+    subscribe(user.uid);
   }
-  if (profile && route().pathname==='/login') visit('/');
+  const path = route().pathname;
+  if (profile && (path === '/login' || path === '/')) visit(manages(profile) ? (path === '/login' ? '/' : '/') : '/mine');
   else draw();
 });
+
+function alertsFor(date) {
+  const out = [];
+  if (!profile) return out;
+  const seen = loadSeen();
+  const fresh = id => { const t = tasks.find(x => x.id === id); const last = t?.history?.[t.history.length - 1]; return !!last && last.actor !== profile.name && (seen[id] || 0) < t.revision; };
+  const href = id => '/task?id=' + encodeURIComponent(id);
+  for (const b of board.filter(b => b.ownerId === profile.name)) {
+    const st = status(b, date);
+    if (b.phase === 'returned') out.push({ tone: 'red', text: 'Trả bổ sung: ' + b.title, sub: 'Hạn ' + fmt(b.deadline), href: href(b.id), fresh: fresh(b.id) });
+    else if (isOpen(b.phase) && ['Quá hạn', 'Đến hạn hôm nay', 'Sắp đến hạn'].includes(st)) out.push({ tone: st === 'Quá hạn' ? 'red' : 'amber', text: st + ': ' + b.title, sub: 'Hạn ' + fmt(b.deadline), href: href(b.id), fresh: fresh(b.id) });
+    else if (isOpen(b.phase) && fresh(b.id)) out.push({ tone: 'blue', text: 'Có cập nhật: ' + b.title, sub: 'Hạn ' + fmt(b.deadline), href: href(b.id), fresh: true });
+  }
+  for (const b of board.filter(b => (b.partnerIds || []).includes(profile.name) && isOpen(b.phase) && fresh(b.id))) out.push({ tone: 'blue', text: 'Phối hợp: ' + b.title, sub: 'Chủ trì ' + b.owner + ' · hạn ' + fmt(b.deadline), href: href(b.id), fresh: true });
+  const count = (fn) => tasks.filter(fn).length;
+  if (['leader', 'admin'].includes(profile.role)) {
+    const n1 = count(t => t.phase === 'intake'); if (n1) out.push({ tone: 'blue', text: n1 + ' hồ sơ chờ giao việc', href: '/?status=' + encodeURIComponent('Chờ giao việc') });
+    const n2 = count(t => t.phase === 'submitted'); if (n2) out.push({ tone: 'purple', text: n2 + ' kết quả chủ trì đã báo, chờ duyệt / ghi văn bản', href: '/?status=' + encodeURIComponent('Chờ duyệt') });
+  } else if (profile.role === 'clerk') {
+    const n2 = count(t => t.phase === 'submitted'); if (n2) out.push({ tone: 'purple', text: n2 + ' kết quả chờ ghi văn bản đầu ra', href: '/?status=' + encodeURIComponent('Chờ duyệt') });
+  }
+  if (manages(profile)) { const n3 = count(t => isOpen(t.phase) && t.deadline && t.deadline < date); if (n3) out.push({ tone: 'red', text: n3 + ' việc quá hạn trong toàn Ban', href: '/?status=' + encodeURIComponent('Quá hạn') }); }
+  return out;
+}
+
 function draw() {
-  dirty=false;
-  const url=route(), date=today(), managed=manages(profile);
-  const common={user:profile,managed,admin:managed,canAssign:managed && ['leader','admin'].includes(profile.role),canIntake:managed && ['clerk','admin'].includes(profile.role),
-    role:profile?.position||({admin:'Quản trị',leader:'Trưởng ban',clerk:'Văn thư',staff:'Cán bộ',deputy:'Phó Trưởng ban'})[profile?.role] || '',users:people,catalog,query:url.searchParams,today:date,error:banner};
+  dirty = false; stale = false;
+  document.querySelector('.refresh-chip')?.remove();
+  const url = route(), date = today(), managed = manages(profile), path = url.pathname;
+  if (notice && !noticeRoute) noticeRoute = location.hash || '#/';
+  const shownNotice = Date.now() < noticeUntil && noticeRoute === (location.hash || '#/') ? notice : '';
+  const common = { user: profile, managed, canAssign: managed && ['leader', 'admin'].includes(profile.role), canIntake: managed && ['clerk', 'admin'].includes(profile.role),
+    role: profile ? (profile.position || roleNames[profile.role] || '') : '', users: people, catalog, query: url.searchParams, url, today: date, error: banner, notice: shownNotice,
+    avatar: profile ? avatar(profile, info.photo) : '', passwordPending: !!profile && !info.changed && skip, alerts: alertsFor(date) };
   let context;
-  if (!profile) context={error:banner};
-  else if (url.pathname==='/cong-khai' || !managed) {
-    const period=boardPeriod(url.searchParams,date);
-    const matches=publicView(board.filter(t=>(!url.searchParams.get('owner')||t.owner===url.searchParams.get('owner'))&&withinBoardPeriod(t.assigned,period)),url.searchParams.get('q') || '',date);
-    const status=url.searchParams.get('status');
-    context={...common,page:'public',period,total:matches.length,counts:countStatuses(matches),tasks:status ? matches.filter(t=>t.alert===status):matches};
-  } else {
-    const rows=filterTasks(tasks,url.searchParams,date);
-    const status=url.searchParams.get('status');
-    const selected=status ? rows.filter(t=>t.alert===status):rows;
-    if(url.pathname==='/admin'&&profile.role==='admin')context={...common,cloud:true,page:'admin',accounts:people,events,tasks};
-    else if (url.pathname==='/task') {
-      const id=url.searchParams.get('id'), task=tasks.find(t=>t.id===id);
-      context=(!task && (id || !common.canIntake)) ? {...common,error:banner || 'Không tìm thấy nhiệm vụ hoặc chưa tải xong.'} : {...common,page:'task',task};
-    } else if (url.pathname==='/catalog') context={...common,page:'catalog'};
-    else if (url.pathname==='/bao-cao') context={...common,page:'report',tasks:selected};
-    else context={...common,page:'home',tasks:selected,counts:countStatuses(rows),scope:rows};
-  }
-  const parsed=new DOMParser().parseFromString(render(context),'text/html');
-  for (const node of parsed.querySelectorAll('a[href^="/"]')) node.setAttribute('href','#'+node.getAttribute('href'));
-  for (const node of parsed.querySelectorAll('img[src^="/"]')) node.setAttribute('src','.'+node.getAttribute('src'));
-  destroyMotion?.();
-  area.replaceChildren(...parsed.body.childNodes);if(area.querySelector('[autocomplete=username]'))area.querySelector('[autocomplete=username]').placeholder='Tên đăng nhập hoặc email';
-  if (context.page==='public' && banner) {
-    const note=document.createElement('p');note.className='error';note.setAttribute('role','status');note.textContent=banner;
-    area.querySelector('main').prepend(note);
-  }
-  if(!profile)area.querySelector('a[href="#/cong-khai"]')?.remove();
-  const main=area.querySelector('main');
-  if(!profile)area.querySelector('form[action="/login"]')?.insertAdjacentHTML('afterend',recovery);
+  if (!profile) context = { error: banner, notice: shownNotice };
+  else if (path === '/cong-khai' || (!managed && ['/', '/bao-cao', '/catalog', '/admin'].includes(path))) {
+    const period = boardPeriod(url.searchParams, date);
+    const owner = url.searchParams.get('owner');
+    const matches = publicView(board.filter(t => (!owner || t.owner === owner) && withinBoardPeriod(t.assigned, period)), url.searchParams.get('q') || '', date);
+    context = { ...common, page: 'public', period, total: matches.length, counts: countStatuses(matches), tasks: byStatus(matches, url.searchParams.get('status')) };
+  } else if (path === '/lich') {
+    context = { ...common, page: 'calendar', tasks: managed ? filterTasks(tasks, new URLSearchParams(), date) : publicView(board, '', date) };
+  } else if (path === '/mine' || path === '/profile') {
+    context = { ...common, page: path === '/mine' ? 'mine' : 'profile' };
+  } else if (path === '/task') {
+    const id = url.searchParams.get('id'), found = tasks.find(t => t.id === id);
+    const task = found ? { ...found, alert: status(found, date) } : null;
+    if (found) markSeen(found);
+    const missing = loaded.denied ? 'Máy chủ chưa cho phép người chủ trì đọc chi tiết nhiệm vụ (cần cập nhật quy tắc Firestore v15). Tạm thời báo tiến độ qua Văn thư.' : loaded.tasks ? 'Không tìm thấy nhiệm vụ hoặc tài khoản không được xem nhiệm vụ này.' : 'Đang tải nhiệm vụ…';
+    context = { ...common, page: 'task', task, error: banner || (id && !found ? missing : '') };
+  } else if (path === '/admin' && profile.role === 'admin') {
+    auditResult = audit({ tasks, board, people, hoso, today: date });
+    context = { ...common, page: 'admin', accounts: people, events, tasks, hoso, audit: auditResult };
+  } else if (path === '/catalog') context = { ...common, page: 'catalog' };
   else {
-    const nav=area.querySelector('nav[aria-label="Điều hướng"]');
-    const special=['/mine','/profile'].includes(url.pathname);
-    if(special)nav.querySelectorAll('a').forEach(a=>{a.classList.remove('selected');a.removeAttribute('aria-current')});
-    for(const [path,label] of [['/mine','Việc của tôi']])
-      nav.insertAdjacentHTML('beforeend','<a href="#'+path+'" '+(url.pathname===path?'class="selected" aria-current="page"':'')+'>'+(path==='/profile'?avatar(profile,info.photo):'')+label+'</a>');
-    const name=area.querySelector('.session>span'),identity=document.createElement('a');
-    identity.href='#/profile';identity.className='identityLink';identity.title='Mở hồ sơ cá nhân';
-    identity.innerHTML=avatar(profile,info.photo);
-    name.replaceWith(identity);identity.append(name);
-    const note=banner?'<p role="status">'+esc(banner)+'</p>':'';
-    if(!info.changed&&!skip){
-      main.innerHTML='<div class="firstPass">'+note+changeForm(true)+'<button id="later">Để sau trong phiên này</button></div>';
-      main.querySelector('#later').onclick=()=>{skip=true;draw()};
-    }else if(url.pathname==='/profile')main.innerHTML=note+profilePage(profile,info,auth.currentUser.email,common.role);
-    else if(url.pathname==='/mine'){
-      main.innerHTML=personalPage(board,profile,url.searchParams,date);
-      const form=main.querySelector('form'),sync=()=>{
-        const custom=form.elements.period.value==='custom';
-        for(const el of form.querySelectorAll('[data-standard],[data-custom]')){
-          el.hidden=el.hasAttribute('data-standard')===custom;
-          const input=el.querySelector('input');input.disabled=el.hidden;input.required=!el.hidden;
+    const list = filterTasks(tasks, url.searchParams, date);
+    const selected = byStatus(list, url.searchParams.get('status'));
+    context = path === '/bao-cao' ? { ...common, page: 'report', tasks: selected } : { ...common, page: 'home', tasks: selected, counts: countStatuses(list), scope: list };
+  }
+  const parsed = new DOMParser().parseFromString('<body>' + render(context) + '</body>', 'text/html');
+  for (const node of parsed.querySelectorAll('a[href^="/"]')) node.setAttribute('href', '#' + node.getAttribute('href'));
+  for (const node of parsed.querySelectorAll('img[src^="/"]')) node.setAttribute('src', '.' + node.getAttribute('src'));
+  destroyMotion?.();
+  area.replaceChildren(...parsed.body.childNodes);
+  const main = area.querySelector('main');
+  if (!profile) {
+    area.querySelector('.login-view')?.insertAdjacentHTML('afterend', recovery);
+    if (recoverMode) showRecover(true, false);
+  } else {
+    const top = (context.error ? '<p role="alert" class="error">' + esc(context.error) + '</p>' : '') + (context.notice ? '<p role="status" class="notice-line">' + esc(context.notice) + '</p>' : '');
+    if (!info.changed && !skip) {
+      main.innerHTML = '<div class="firstPass">' + top + changeForm(true) + '<button id="later" type="button">Để sau trong phiên này</button></div>';
+      main.querySelector('#later').onclick = () => { skip = true; draw(); };
+    } else if (path === '/profile') main.innerHTML = top + profilePage(profile, info, auth.currentUser?.email || '', common.role);
+    else if (path === '/mine') {
+      main.innerHTML = top + personalPage(board, profile, url.searchParams, date);
+      const form = main.querySelector('form'), sync = () => {
+        const custom = form.elements.period.value === 'custom', all = form.elements.period.value === 'all';
+        for (const el of form.querySelectorAll('[data-standard],[data-custom]')) {
+          el.hidden = all || el.hasAttribute('data-standard') === custom;
+          const input = el.querySelector('input'); input.disabled = el.hidden; input.required = !el.hidden;
         }
-        form.elements.to.min=form.elements.from.value;
+        form.elements.to.min = form.elements.from.value;
       };
-      form.oninput=sync;sync();
-      main.querySelectorAll('[data-export]').forEach(btn=>btn.onclick=()=>personalFile(btn.dataset.export,board,profile,url.searchParams,date).catch(e=>notify(e.message)));
+      form.oninput = sync; sync();
+      main.querySelectorAll('[data-export]').forEach(btn => btn.onclick = () => personalFile(btn.dataset.export, board, profile, url.searchParams, date).catch(err => notify(err.message)));
     }
   }
-  if(profile&&url.pathname==='/cong-khai')main.querySelector('.flight')?.insertAdjacentHTML('beforebegin',insights(context.tasks,url));
   eyes(area);
-  destroyMotion=animateArtwork(area);
+  const stopLogin = animateArtwork(area), stopArt = animateIllustrations(area);
+  destroyMotion = () => { stopLogin(); stopArt(); };
 }
-function notify(message) {
-  const node=document.createElement('p');node.className='error';node.setAttribute('role','alert');
-  node.textContent=message;
-  const form=area.querySelector('form:focus-within') || area.querySelector('main form');
-  (form || area.querySelector('main')).prepend(node);
+function notify(message, ok = false) {
+  const node = document.createElement('p'); node.className = ok ? 'notice-line' : 'error'; node.setAttribute('role', ok ? 'status' : 'alert');
+  node.textContent = message;
+  const form = area.querySelector('form:focus-within') || area.querySelector('main form');
+  (form || area.querySelector('main') || area).prepend(node);
+  node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
-area.addEventListener('input',()=>{dirty=true});
+area.addEventListener('input', () => { dirty = true; });
+
 async function save(form) {
-  if (!manages(profile)) throw new Error('Tài khoản chưa được cấp quyền thao tác.');
-  const id=String(form.get('id') || ('CV-'+crypto.randomUUID().split('-')[0].toUpperCase()));
-  const taskRef=ref('tasks',id), publicRef=ref('board',id);
-  const task=await runTransaction(db,async transaction=>{
-    const doc=await transaction.get(taskRef);
-    const next=applyAction({form,previous:doc.data(),user:profile,people:people.filter(p=>p.active),catalog,id});
-    transaction.set(taskRef,next);
-    if (next.phase!=='intake') transaction.set(publicRef,publish(next));
+  if (!profile) throw new Error('Phiên đăng nhập đã hết. Hãy đăng nhập lại.');
+  const id = String(form.get('id') || ('CV-' + crypto.randomUUID().split('-')[0].toUpperCase()));
+  const taskRef = ref('tasks', id), publicRef = ref('board', id);
+  const task = await runTransaction(db, async transaction => {
+    const snap = await transaction.get(taskRef);
+    const previous = snap.exists() ? snap.data() : undefined;
+    const next = applyAction({ form, previous, user: profile, people: people.filter(p => p.active), catalog, id });
+    transaction.set(taskRef, next);
+    if (next.phase === 'cancelled') { if (previous && previous.phase !== 'intake') transaction.delete(publicRef); }
+    else if (next.phase !== 'intake') transaction.set(publicRef, publish(next));
     return next;
   });
-  tasks=[...tasks.filter(t=>t.id!==id),task];
-  visit('/task?id='+id);
+  tasks = [...tasks.filter(t => t.id !== id), task];
+  markSeen(task);
+  say({ intake: 'Đã tiếp nhận ' + id + '.', assign: 'Đã lưu phân công.', 'update-progress': 'Đã lưu tiến độ.', report: 'Đã báo tiến độ.', submit: 'Đã báo hoàn thành. Việc chuyển sang Chờ duyệt.', return: 'Đã trả bổ sung cho người chủ trì.', reopen: 'Đã mở lại nhiệm vụ.', 'file-output': 'Đã ghi văn bản đầu ra, nhiệm vụ hoàn thành.', 'correct-output': 'Đã lưu đính chính.', cancel: 'Đã hủy nhiệm vụ.' }[form.get('action')] || 'Đã lưu.');
+  visit(task.phase === 'cancelled' ? (manages(profile) ? '/' : '/mine') : '/task?id=' + encodeURIComponent(id));
 }
-function download(query) {
+function download(content, type, name) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+function selectedRows(q) { return byStatus(filterTasks(tasks, q, today()), q.get('status')); }
+function csv(q) {
   if (!manages(profile)) return;
-  const date=today(), status=query.get('status');
-  const selected=filterTasks(tasks,query,date).filter(t=>!status || t.alert===status);
-  const rows=[['Mã','Nhiệm vụ','Chủ trì','Ngày nhận','Ngày giao','Hạn','Ngày hoàn thành','Số ngày thực tế','Lệch hạn','Trạng thái','Tiến độ (%)','Mã sản phẩm','Văn bản đầu ra','Trích yếu'],
-    ...selected.map(t=>{const result=completion(t);return [t.id,t.title,t.assignee,t.received,t.assigned,t.deadline,t.finished,result?.days,result?.difference,t.alert,progressOf(t),t.product,t.output?.number,t.output?.title];})];
-  const cell=v=>'"'+((typeof v==='string' && /^[\s]*[=+@-]|^[\t\r\n]/.test(v)?"'":'')+String(v ?? '')).replaceAll('"','""')+'"';
-  const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
-  const link=document.createElement('a');link.href=url;link.download='bao-cao-cong-viec.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const head = ['Mã', 'Nhiệm vụ', 'Chủ trì', 'Phối hợp', 'Ngày nhận', 'Ngày giao', 'Hạn', 'Ngày hoàn thành', 'Số ngày thực tế', 'Lệch hạn', 'Trạng thái', 'Tiến độ (%)', 'Mã sản phẩm', 'Văn bản đầu ra', 'Trích yếu'];
+  const data = [head, ...selectedRows(q).map(t => { const r = completion(t); return [t.id, t.title, t.assignee, (t.partnerLabels || []).join(', '), t.received, t.assigned, t.deadline, t.finished, r?.days, r?.difference, t.alert, progressOf(t), t.product, t.output?.number, t.output?.title]; })];
+  const cell = v => '"' + ((typeof v === 'string' && /^[\s]*[=+@-]|^[\t\r\n]/.test(v) ? "'" : '') + String(v ?? '')).replaceAll('"', '""') + '"';
+  download('﻿' + data.map(row => row.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8', 'bao-cao-cong-viec-' + today() + '.csv');
 }
-area.addEventListener('click',event=>{
-  const link=event.target.closest('a[href^="#/report.csv"]');
-  if (link) { event.preventDefault(); download(new URL(link.getAttribute('href').slice(1),'https://cong-viec.invalid').searchParams); }
-});
-area.addEventListener('submit',async event=>{
-  event.preventDefault();
-  const target=event.target.getAttribute('action'), fields=new FormData(event.target);
-  if (event.target.method==='get') return visit(target+'?'+new URLSearchParams(fields));
-  const button=event.submitter;
-  if (button) button.disabled=true;
-  try {
-    banner='';
-    if(target==='/recover'){
-      const name=String(fields.get('login')).trim().toLowerCase(),out=event.target.querySelector('output');
-      if(!name)throw Error('Nhập tài khoản cần hỗ trợ.');
-      if(button?.value==='help'){
-        out.innerHTML='Hãy gửi thư tới <b>ltminh69@gmail.com</b> nếu ứng dụng thư không mở. Quản trị sẽ xác minh danh tính. Không gửi mật khẩu.';
-        location.href='mailto:ltminh69@gmail.com?subject='+encodeURIComponent('Hỗ trợ đăng nhập Theo dõi công việc')+'&body='+encodeURIComponent('Nhờ quản trị hỗ trợ tài khoản '+name+'. Họ tên và cách liên hệ: ');
-      }else{
-        if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(name)||name.endsWith('.local')){out.textContent='Tên nội bộ không nhận được thư. Hãy chọn Soạn email báo quản trị.';return}
-        try{await sendPasswordResetEmail(auth,name);out.textContent='Nếu email đã đăng ký, hãy kiểm tra hộp thư và thư rác.'}catch{out.textContent='Chưa gửi được yêu cầu. Thử lại sau hoặc báo quản trị.'}
-      }return;
-    }
-    if(target==='/profile'&&profile){
-      const uid=profile.name,file=fields.get('photo'),patch={phone:fields.get('phone').trim(),contact:fields.get('contact').trim()};
-      if(button?.value==='remove')patch.photo='';
-      else if(file?.size)patch.photo=await compress(file);
-      await setDoc(doc(db,'tdcv_hoso',uid),patch,{merge:true});
-      if(profile?.name===uid){Object.assign(info,patch);banner='Đã lưu hồ sơ cá nhân.';draw()}return;
-    }
-    if(target==='/password'){
-      const u=auth.currentUser,next=String(fields.get('next'));
-      if(!u||!profile||next.length<10||next!==fields.get('repeat')||next===fields.get('current'))throw Error('Chọn mật khẩu mới từ 10 ký tự và nhập lại chính xác.');
-      await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,String(fields.get('current'))));
-      await updatePassword(u,next);
-      try{await setDoc(doc(db,'tdcv_hoso',u.uid),{changed:true},{merge:true})}catch{await signOut(auth);banner='Mật khẩu đã đổi. Chưa lưu được trạng thái lần đầu. Hãy đăng nhập bằng mật khẩu mới.';visit('/login');return}
-      await signOut(auth);banner='Đã đổi mật khẩu. Vui lòng đăng nhập lại.';visit('/login');return;
-    }
-    if (target==='/login') {
-      const login=String(fields.get('name')).trim().toLowerCase();
-      const email=login.includes('@')?login:login+'@theodoicv.local';
-      await signInWithEmailAndPassword(auth,email,String(fields.get('password')));
-    } else if (target==='/logout') { await signOut(auth);visit('/cong-khai'); }
-    else if(target==='/migrate')await migrate(fields);
-    else if(target==='/admin')await account(fields);
-    else if (target==='/task') await save(fields);
-  } catch (error) {
-    notify(error.code?.startsWith('auth/') ? 'Đăng nhập thất bại. Kiểm tra email và mật khẩu.' :
-      error.code==='permission-denied' ? 'Firebase từ chối thao tác. Kiểm tra quyền và quy tắc kho công việc.' : error.message);
-  } finally { if (button) button.disabled=false; }
-});
-import {office,types} from './office.mjs';
-import {createUserWithEmailAndPassword,sendPasswordResetEmail,inMemoryPersistence,setPersistence} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
-import {serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-let events=[],secondary;
-async function account(f){
- if(profile?.role!=='admin')throw Error('Cần quyền quản trị.');
- const actor=profile.name,by=profile.label,role=f.get('role'),label=f.get('label').trim(),fresh=f.get('mode')==='create',active=fresh||f.get('active')==='1';
- let name=f.get('name').trim(),email='';
- if(!label||label.length>120)throw Error('Kiểm tra họ tên.');
- if(fresh&&name.includes('@')){
-   email=name;
-   secondary??=getAuth(initializeApp(config,'cap-tai-khoan'));
-   await setPersistence(secondary,inMemoryPersistence);
-   try{name=(await createUserWithEmailAndPassword(secondary,email,crypto.randomUUID()+'aA9!')).user.uid}
-   catch{throw Error('Không tạo được email mới. Nếu đã có tài khoản, dùng UID trong Firebase Authentication.')}
-   finally{await signOut(secondary)}
- }
- if(!name||name.includes('/')||name===actor)throw Error('Kiểm tra UID. Không được tự sửa quyền.');
- const target=ref('people',name),log=doc(collection(db,'tdcv_nhatky'));
- try{await runTransaction(db,async tx=>{
-   const old=(await tx.get(target)).data();
-   if(fresh?!!old:!old||(old.version||0)!==Number(f.get('version')))throw Error('Hồ sơ đã tồn tại hoặc vừa thay đổi.');
-   const next={...(old?.position?{position:old.position}:{}),label,role,active,version:(old?.version||0)+1,log:log.id};
-   tx.set(target,next,{merge:true});
-   const desc=a=>a.label+' · '+a.role+' · '+(a.active?'Hoạt động':'Đã khóa');
-   tx.set(log,{actor,by,at:serverTimestamp(),target:name,event:fresh?'Cấp tài khoản':'Cập nhật quyền',detail:(old?desc(old)+' → ':'')+desc(next)});
- })}catch(err){if(email)throw Error('Đã tạo Auth. Cấp quyền lại bằng UID '+name+' rồi gửi thư đặt mật khẩu từ Firebase.');throw err}
- if(email)try{await sendPasswordResetEmail(auth,email)}catch{throw Error('Đã cấp quyền. Cần gửi lại thư đặt mật khẩu từ Firebase Authentication.')}
- banner=email?'Đã cấp quyền và gửi thư đặt mật khẩu.':'Đã lưu quyền truy cập.';draw();
+async function exportOffice(ext, q) {
+  if (!manages(profile)) return;
+  const { office, types } = await import('./office.mjs?v=15');
+  download(await office(ext, selectedRows(q), q, people, today()), types[ext], 'bao-cao-' + today() + '.' + ext);
 }
-async function exportOffice(url){
- if(!manages(profile))return;
- const q=url.searchParams,ext=url.pathname.slice(8),date=today();
- const rows=filterTasks(tasks,q,date).filter(t=>!q.get('status')||q.get('status')===t.alert);
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await office(ext,rows,q,people,date)],{type:types[ext]}));a.download='bao-cao-'+date+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-}
-area.addEventListener('click',e=>{const a=e.target.closest('a[href^="#/report.docx"],a[href^="#/report.xlsx"]');if(a){e.preventDefault();exportOffice(new URL(a.hash.slice(1),location.origin)).catch(err=>notify(err.message))}});
-
-
-// Read only a file explicitly selected by an administrator. No upload until confirmation.
-let pending=null;
-area.addEventListener('change',async e=>{
- if(e.target.id!=='migration'||profile?.role!=='admin')return;
- const box=area.querySelector('#preview');box.replaceChildren();pending=null;
- try{
-  const data=JSON.parse(await e.target.files[0].text());
-  if(data.format!=='TQ-1'||!Array.isArray(data.tasks)||!Array.isArray(data.people)||data.tasks.some(t=>t.workflow!=='registry'||!/^CV-[A-Z0-9]+$/.test(t.id)))throw Error('Tệp không đúng mẫu.');
-  const ids=new Set(data.tasks.flatMap(t=>[t.owner,...t.partners]).filter(Boolean));
-  const names=new Map(data.people.map(a=>[a.name,a.label]));
-  const p=document.createElement('p');p.textContent=data.tasks.length+' nhiệm vụ. Kiểm tra từng người và nội dung sẽ hiện trên bảng nội bộ.';box.append(p);
-  for(const id of ids){
-   const l=document.createElement('label');l.textContent=names.get(id)||id;
-   const s=document.createElement('select');s.name='map-'+id;s.required=true;s.add(new Option('Chọn tài khoản tương ứng',''));
-   for(const a of people)s.add(new Option(a.label+' · '+a.name,a.name));l.append(s);box.append(l);
+async function resync() {
+  const ids = auditResult?.resyncIds || [];
+  let ok = 0, fail = 0;
+  for (const id of ids) {
+    const t = tasks.find(x => x.id === id);
+    if (!t) continue;
+    try { await setDoc(ref('board', id), publish(t)); ok++; } catch { fail++; }
   }
-  for(const t of data.tasks){const p=document.createElement('p');p.textContent=[t.id,t.title,t.phase==='intake'?'Chờ phân công':'Bảng nội bộ',t.assigned,t.deadline,t.finished,t.output?.number,t.output?.title].filter(Boolean).join(' · ');box.append(p)}
-  const b=document.createElement('button');b.textContent='Xác nhận nhập và hiển thị việc đã giao';box.append(b);pending=data;
- }catch(err){notify(err.message)}
+  say('Đã đồng bộ ' + ok + ' dòng Bảng phân công' + (fail ? ', ' + fail + ' dòng bị từ chối (kiểm tra quy tắc Firestore v15)' : '') + '.');
+  draw();
+}
+function backup() {
+  if (profile?.role !== 'admin') return;
+  const data = { format: 'TDCV-SAO-LUU-1', project: config.projectId, createdAt: new Date().toISOString(), by: profile.label,
+    counts: { people: people.length, tasks: tasks.length, board: board.length, logs: events.length }, people, tasks, board, logs: events, hoso: hoso || {} };
+  download(JSON.stringify(data, null, 1), 'application/json', 'sao-luu-theo-doi-cong-viec-' + today() + '.json');
+  notify('Đã tạo tệp sao lưu. Lưu tệp ở nơi an toàn, không đưa lên GitHub.', true);
+}
+area.addEventListener('click', event => {
+  const a = event.target.closest('a[href^="#/report."]');
+  if (a) {
+    event.preventDefault();
+    const u = new URL(a.getAttribute('href').slice(1), 'https://cong-viec.invalid'), ext = u.pathname.slice(8);
+    if (ext === 'csv') csv(u.searchParams); else exportOffice(ext, u.searchParams).catch(err => notify(err.message));
+    return;
+  }
+  if (event.target.closest('[data-print]')) { window.print(); return; }
+  if (event.target.closest('[data-resync]')) { event.target.closest('[data-resync]').disabled = true; resync().catch(err => notify(err.message)); return; }
+  if (event.target.closest('[data-backup]')) { backup(); return; }
 });
-async function migrate(fields){
- if(profile?.role!=='admin'||!pending)throw Error('Hãy chọn lại tệp.');
- const who=id=>{const p=people.find(a=>a.name===fields.get('map-'+id));if(!p)throw Error('Thiếu tài khoản tương ứng.');return p};
- const rows=pending.tasks.map(t=>{
-  const owner=t.owner?who(t.owner):null,partners=t.partners.map(who);
-  if(new Set([owner?.name,...partners.map(a=>a.name)]).size!==partners.length+1)throw Error('Trùng người chủ trì hoặc phối hợp.');
-  return {...t,owner:owner?.name||'',ownerLabel:owner?.label||'',partners:partners.map(a=>a.name),partnerLabels:partners.map(a=>a.label),output:t.output||null,importedBy:profile.name,revision:(t.revision||0)+1,history:[...t.history,{actor:profile.name,by:profile.label,at:new Date().toISOString(),event:'Nhập từ bản offline',detail:'Giữ mã và lịch sử gốc'}]};
- });
- if(!rows.length||rows.length>100||new Set(rows.map(t=>t.id)).size!==rows.length)throw Error('Chọn 1–100 nhiệm vụ có mã khác nhau.');
- await runTransaction(db,async tx=>{
-  for(const t of rows)for(const group of ['tasks','board'])if((await tx.get(ref(group,t.id))).exists())throw Error('Đã có mã '+t.id+'. Không ghi đè.');
-  for(const t of rows){tx.set(ref('tasks',t.id),t);if(t.phase!=='intake')tx.set(ref('board',t.id),publish(t))}
- });
- pending=null;banner='Đã nhập '+rows.length+' nhiệm vụ.';draw();
+document.addEventListener('click', event => {
+  for (const d of document.querySelectorAll('details.bell[open]')) if (!d.contains(event.target)) d.open = false;
+});
+document.addEventListener('keydown', event => { if (event.key === 'Escape') for (const d of document.querySelectorAll('details.bell[open]')) d.open = false; });
+
+// Khoi phuc mat khau: chuyen giua khung dang nhap va man khoi phuc, soan thu cho Quan tri, dem nguoc gui lai.
+function showRecover(on, focus = true) {
+  recoverMode = on;
+  const login = area.querySelector('.login-view'), view = area.querySelector('.recover-view');
+  if (!login || !view) return;
+  login.hidden = on; view.hidden = !on;
+  if (!focus) return;
+  const name = area.querySelector('form[action="/login"] [name=name]');
+  if (on) {
+    const email = view.querySelector('[name=login]');
+    if (name?.value.includes('@') && !email.value) email.value = name.value.trim();
+    email.focus();
+  } else name?.focus();
+}
+function resetRecover(focus) {
+  clearInterval(recoverTimer);
+  const view = area.querySelector('.recover-view');
+  if (!view) return;
+  view.querySelector('.recover-form').hidden = false;
+  view.querySelector('.recover-lead').hidden = false;
+  const done = view.querySelector('.recover-done'); done.hidden = true; done.innerHTML = '';
+  if (focus) view.querySelector('[name=login]').focus();
+}
+area.addEventListener('click', event => {
+  const hit = selector => event.target.closest(selector);
+  if (hit('[data-recover-open]')) showRecover(true);
+  else if (hit('[data-recover-close]')) { resetRecover(); showRecover(false); }
+  else if (hit('[data-recover-again]')) resetRecover(true);
+  else if (hit('[data-recover-help]')) {
+    location.href = 'mailto:' + ADMIN_MAIL + '?subject=' + encodeURIComponent('Hỗ trợ đăng nhập Theo dõi công việc') + '&body=' + encodeURIComponent('Kính gửi Quản trị hệ thống,\n\nTôi cần hỗ trợ đăng nhập trang Theo dõi công việc.\n- Tên đăng nhập:\n- Họ và tên:\n- Số điện thoại liên hệ:\n\nTrân trọng.');
+    hit('[data-recover-help]').closest('.recover-alt').querySelector('p').innerHTML = 'Nếu ứng dụng thư không tự mở, hãy gửi thư tới <b>' + esc(ADMIN_MAIL) + '</b>, ghi rõ tên đăng nhập, họ tên và số điện thoại. Không gửi mật khẩu trong thư.';
+  }
+});
+
+area.addEventListener('submit', async event => {
+  event.preventDefault();
+  const formEl = event.target;
+  const target = formEl.getAttribute('action'), fields = new FormData(formEl);
+  if (formEl.method === 'get') return visit(target + '?' + new URLSearchParams([...fields].filter(([, v]) => v !== '')));
+  if (formEl.dataset.confirm && !confirm(formEl.dataset.confirm)) return;
+  const button = event.submitter;
+  if (button) button.disabled = true;
+  try {
+    banner = '';
+    if (target === '/recover') {
+      const view = formEl.closest('.recover-view'), input = formEl.elements.login, err = view.querySelector('.field-error');
+      const email = String(fields.get('login') || '').trim().toLowerCase();
+      const fail = message => { err.textContent = message; err.hidden = false; input.setAttribute('aria-invalid', 'true'); input.focus(); };
+      err.hidden = true; input.removeAttribute('aria-invalid');
+      if (!email) return fail('Nhập email của tài khoản cần khôi phục.');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.endsWith('.local')) return fail('Chỉ email thật mới nhận được thư. Tài khoản dùng tên đăng nhập ngắn, hãy chọn "Soạn thư gửi Quản trị" bên dưới.');
+      const label = button?.querySelector('span'), text = label?.textContent;
+      if (label) label.textContent = 'Đang gửi…';
+      button?.classList.add('is-busy');
+      try { await sendPasswordResetEmail(auth, email); }
+      catch (e) {
+        const code = e?.code || '';
+        if (code === 'auth/too-many-requests') return fail('Đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ít phút.');
+        if (code === 'auth/network-request-failed') return fail('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+        if (code === 'auth/invalid-email') return fail('Email không hợp lệ. Kiểm tra lại địa chỉ đã nhập.');
+        // Loi khac (vi du email khong co tai khoan): van bao chung, khong de lo tai khoan nao ton tai.
+      } finally { if (label) label.textContent = text; button?.classList.remove('is-busy'); }
+      formEl.hidden = true; view.querySelector('.recover-lead').hidden = true;
+      const done = view.querySelector('.recover-done'); done.innerHTML = recoveryDone(email); done.hidden = false;
+      const again = done.querySelector('[data-recover-again]'), count = again.querySelector('b');
+      let left = 60; clearInterval(recoverTimer);
+      recoverTimer = setInterval(() => {
+        if (!again.isConnected) return clearInterval(recoverTimer);
+        left -= 1;
+        if (left > 0) count.textContent = left; else { clearInterval(recoverTimer); again.disabled = false; again.textContent = 'Gửi lại thư'; }
+      }, 1000);
+      done.querySelector('[data-recover-close]').focus();
+      return;
+    }
+    if (target === '/profile' && profile) {
+      const uid = profile.name, file = fields.get('photo'), patch = { phone: String(fields.get('phone') || '').trim(), contact: String(fields.get('contact') || '').trim() };
+      if (button?.value === 'remove') patch.photo = '';
+      else if (file?.size) patch.photo = await compress(file);
+      await setDoc(doc(db, paths.hoso, uid), patch, { merge: true });
+      if (profile?.name === uid) { Object.assign(info, patch); say('Đã lưu hồ sơ cá nhân.'); draw(); }
+      return;
+    }
+    if (target === '/password') {
+      const u = auth.currentUser, next = String(fields.get('next'));
+      if (!u || !profile || next.length < 10 || next !== fields.get('repeat') || next === fields.get('current')) throw Error('Chọn mật khẩu mới từ 10 ký tự, khác mật khẩu cũ và nhập lại chính xác.');
+      await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, String(fields.get('current'))));
+      await updatePassword(u, next);
+      try { await setDoc(doc(db, paths.hoso, u.uid), { changed: true }, { merge: true }); } catch { await signOut(auth); banner = 'Mật khẩu đã đổi nhưng chưa lưu được trạng thái. Hãy đăng nhập bằng mật khẩu mới.'; visit('/login'); return; }
+      await signOut(auth); say('Đã đổi mật khẩu. Vui lòng đăng nhập lại.'); visit('/login'); return;
+    }
+    if (target === '/recovery-email') {
+      const u = auth.currentUser, email = String(fields.get('email') || '').trim().toLowerCase();
+      if (!u || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.endsWith('.local')) throw Error('Nhập email cá nhân hợp lệ.');
+      await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, String(fields.get('current'))));
+      await verifyBeforeUpdateEmail(u, email);
+      say('Đã gửi thư xác nhận tới ' + email + '. Mở thư, bấm liên kết, sau đó đăng nhập bằng email này.'); draw(); return;
+    }
+    if (target === '/login') {
+      const login = String(fields.get('name')).trim().toLowerCase();
+      const email = login.includes('@') ? login : login + '@theodoicv.local';
+      await signInWithEmailAndPassword(auth, email, String(fields.get('password')));
+    } else if (target === '/logout') { await signOut(auth); visit('/login'); }
+    else if (target === '/migrate') await migrate(fields);
+    else if (target === '/admin') await account(fields);
+    else if (target === '/task') await save(fields);
+  } catch (error) {
+    notify(error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found' || error.code === 'auth/invalid-email' ? 'Đăng nhập thất bại. Kiểm tra tài khoản và mật khẩu.' :
+      error.code === 'auth/too-many-requests' ? 'Đăng nhập sai nhiều lần. Firebase tạm khóa, hãy thử lại sau ít phút.' :
+      error.code === 'auth/network-request-failed' ? 'Không kết nối được máy chủ. Kiểm tra mạng.' :
+      error.code === 'auth/requires-recent-login' ? 'Cần đăng nhập lại trước khi thực hiện thao tác này.' :
+      error.code?.startsWith('auth/') ? 'Firebase từ chối thao tác (' + error.code + ').' :
+      error.code === 'permission-denied' ? 'Firebase từ chối thao tác. Nhiệm vụ có thể vừa thay đổi hoặc quy tắc Firestore chưa cập nhật bản v15.' : error.message);
+  } finally { if (button) button.disabled = false; }
+});
+
+function tempPassword() {
+  const sets = ['ABCDEFGHJKMNPQRSTUVWXYZ', 'abcdefghjkmnpqrstuvwxyz', '23456789'], all = sets.join('');
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  const chars = [...bytes].map((b, i) => (i < 3 ? sets[i] : all)[b % (i < 3 ? sets[i] : all).length]);
+  for (let i = chars.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint8Array(1))[0] % (i + 1); [chars[i], chars[j]] = [chars[j], chars[i]]; }
+  const s = chars.join('');
+  return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8, 12);
+}
+function showSlip({ login, label, role, temp }) {
+  const dlg = document.createElement('dialog'); dlg.className = 'slip';
+  const site = location.origin + location.pathname;
+  dlg.innerHTML = '<div class="slip-paper"><small>BAN XÂY DỰNG ĐẢNG · ĐẢNG ỦY XÃ THẠNH QUỚI</small><h2>Phiếu tài khoản Theo dõi công việc</h2><dl><dt>Họ và tên</dt><dd>' + esc(label) + '</dd><dt>Quyền</dt><dd>' + esc(role) + '</dd><dt>Tên đăng nhập</dt><dd><b>' + esc(login) + '</b></dd><dt>Mật khẩu tạm</dt><dd><b class="mono">' + esc(temp) + '</b></dd><dt>Địa chỉ</dt><dd>' + esc(site) + '</dd></dl><p>Đăng nhập lần đầu, hệ thống yêu cầu đặt mật khẩu riêng từ 10 ký tự. Không chia sẻ phiếu này; hủy phiếu sau khi đổi mật khẩu.</p></div><p class="slip-warn">Mật khẩu tạm chỉ hiển thị một lần. In hoặc ghi lại trước khi đóng.</p><div class="actions"><button type="button" class="primary" data-slip-print>In phiếu</button><button type="button" data-slip-close>Đã ghi lại, đóng</button></div>';
+  document.body.append(dlg);
+  dlg.querySelector('[data-slip-print]').onclick = () => { document.body.classList.add('printing-slip'); window.print(); document.body.classList.remove('printing-slip'); };
+  dlg.querySelector('[data-slip-close]').onclick = () => { dlg.close(); dlg.remove(); };
+  dlg.addEventListener('cancel', ev => ev.preventDefault());
+  dlg.showModal();
+}
+async function account(f) {
+  if (profile?.role !== 'admin') throw Error('Cần quyền quản trị.');
+  const actor = profile.name, by = profile.label, role = String(f.get('role')), label = String(f.get('label') || '').trim(), position = String(f.get('position') || '').trim(), fresh = f.get('mode') === 'create';
+  const active = fresh || f.get('active') === '1';
+  let name = String(f.get('name') || '').trim(), email = '', temp = '', login = '';
+  if (!label || label.length > 120 || position.length > 120) throw Error('Kiểm tra họ tên và chức danh (tối đa 120 ký tự).');
+  if (!roleNames[role]) throw Error('Chọn quyền sử dụng.');
+  if (fresh) {
+    const kind = f.get('kind');
+    if (kind === 'email') { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(name)) throw Error('Nhập email hợp lệ.'); email = name.toLowerCase(); }
+    else if (kind === 'short') {
+      login = name.toLowerCase();
+      if (!/^[a-z0-9][a-z0-9._-]{2,40}$/.test(login)) throw Error('Tên đăng nhập 3–41 ký tự: chữ không dấu, số, dấu chấm, gạch nối.');
+      email = login + '@theodoicv.local'; temp = tempPassword();
+    }
+    if (email) {
+      secondary ??= getAuth(initializeApp(config, 'cap-tai-khoan'));
+      await setPersistence(secondary, inMemoryPersistence);
+      try { name = (await createUserWithEmailAndPassword(secondary, email, temp || (crypto.randomUUID() + 'aA9!'))).user.uid; }
+      catch (err) { throw Error(err?.code === 'auth/email-already-in-use' ? 'Tài khoản ' + (login || email) + ' đã có trong Firebase. Chọn "UID đã có" rồi nhập UID trong Authentication.' : 'Không tạo được tài khoản đăng nhập (' + (err?.code || err?.message) + ').'); }
+      finally { await signOut(secondary); }
+    }
+  }
+  if (!name || name.includes('/') || name === actor) throw Error('Kiểm tra UID. Không được tự sửa quyền của chính mình.');
+  const target = ref('people', name), log = doc(collection(db, paths.log));
+  try {
+    await runTransaction(db, async tx => {
+      const old = (await tx.get(target)).data();
+      if (fresh ? !!old : !old || (old.version || 0) !== Number(f.get('version'))) throw Error('Hồ sơ đã tồn tại hoặc vừa thay đổi. Tải lại trang rồi thử lại.');
+      const next = { label, role, active, version: (old?.version || 0) + 1, log: log.id, ...(position ? { position } : {}) };
+      tx.set(target, next);
+      const desc = a => a.label + ' · ' + (roleNames[a.role] || a.role) + (a.position ? ' · ' + a.position : '') + ' · ' + (a.active ? 'Hoạt động' : 'Đã khóa');
+      tx.set(log, { actor, by, at: serverTimestamp(), target: name, event: fresh ? 'Cấp tài khoản' : 'Cập nhật quyền', detail: (old ? desc(old) + ' → ' : '') + desc(next) });
+    });
+  } catch (err) { if (email) throw Error('Đã tạo tài khoản đăng nhập nhưng chưa cấp quyền (' + err.message + '). Cấp lại bằng "UID đã có" với UID ' + name + '.'); throw err; }
+  if (email && !temp) { try { await sendPasswordResetEmail(auth, email); } catch { throw Error('Đã cấp quyền. Cần gửi thư đặt mật khẩu từ Firebase Authentication.'); } }
+  say(temp ? 'Đã cấp tài khoản ' + login + '. Giao phiếu mật khẩu tạm tận tay người dùng.' : email ? 'Đã cấp quyền và gửi thư đặt mật khẩu tới ' + email + '.' : 'Đã lưu quyền truy cập.');
+  draw();
+  if (temp) showSlip({ login, label, role: roleNames[role], temp });
 }
 
+// Chi doc tep do quan tri tu chon. Chi ghi sau khi xac nhan.
+area.addEventListener('change', async e => {
+  if (e.target.id !== 'migration' || profile?.role !== 'admin') return;
+  const box = area.querySelector('#preview'); box.replaceChildren(); pending = null;
+  try {
+    const data = JSON.parse(await e.target.files[0].text());
+    if (data.format !== 'TQ-1' || !Array.isArray(data.tasks) || !Array.isArray(data.people) || data.tasks.some(t => t.workflow !== 'registry' || !/^CV-[A-Z0-9]+$/.test(t.id))) throw Error('Tệp không đúng mẫu TQ-1 của bản offline.');
+    const ids = new Set(data.tasks.flatMap(t => [t.owner, ...(t.partners || [])]).filter(Boolean));
+    const names = new Map(data.people.map(a => [a.name, a.label]));
+    const p = document.createElement('p'); p.textContent = data.tasks.length + ' nhiệm vụ. Ghép từng người với tài khoản trực tuyến rồi kiểm tra nội dung trước khi xác nhận.'; box.append(p);
+    for (const id of ids) {
+      const l = document.createElement('label'); l.textContent = names.get(id) || id;
+      const s = document.createElement('select'); s.name = 'map-' + id; s.required = true; s.add(new Option('Chọn tài khoản tương ứng', ''));
+      for (const a of people.filter(a => a.active && a.role !== 'admin')) s.add(new Option(a.label + ' · ' + a.name, a.name)); l.append(s); box.append(l);
+    }
+    for (const t of data.tasks) { const q = document.createElement('p'); q.textContent = [t.id, t.title, t.phase === 'intake' ? 'Chờ phân công' : 'Bảng phân công', t.assigned, t.deadline, t.finished, t.output?.number, t.output?.title].filter(Boolean).join(' · '); box.append(q); }
+    const b = document.createElement('button'); b.className = 'primary'; b.textContent = 'Xác nhận nhập và hiển thị việc đã giao'; box.append(b); pending = data;
+  } catch (err) { notify(err.message); }
+});
+async function migrate(fields) {
+  if (profile?.role !== 'admin' || !pending) throw Error('Hãy chọn lại tệp.');
+  const who = id => { const p = people.find(a => a.name === fields.get('map-' + id)); if (!p) throw Error('Thiếu tài khoản tương ứng.'); return p; };
+  const list = pending.tasks.map(t => {
+    const owner = t.owner ? who(t.owner) : null, partners = (t.partners || []).map(who);
+    if (new Set([owner?.name, ...partners.map(a => a.name)]).size !== partners.length + 1) throw Error('Trùng người chủ trì hoặc phối hợp ở ' + t.id + '.');
+    return { ...t, owner: owner?.name || '', ownerLabel: owner?.label || '', partners: partners.map(a => a.name), partnerLabels: partners.map(a => a.label), output: t.output || null, importedBy: profile.name, revision: (t.revision || 0) + 1, history: [...(t.history || []), { actor: profile.name, by: profile.label, at: new Date().toISOString(), event: 'Nhập từ bản offline', detail: 'Giữ mã và lịch sử gốc' }] };
+  });
+  if (!list.length || list.length > 100 || new Set(list.map(t => t.id)).size !== list.length) throw Error('Chọn 1–100 nhiệm vụ có mã khác nhau.');
+  await runTransaction(db, async tx => {
+    for (const t of list) for (const group of ['tasks', 'board']) if ((await tx.get(ref(group, t.id))).exists()) throw Error('Đã có mã ' + t.id + '. Không ghi đè.');
+    for (const t of list) { tx.set(ref('tasks', t.id), t); if (t.phase !== 'intake') tx.set(ref('board', t.id), publish(t)); }
+  });
+  pending = null; say('Đã nhập ' + list.length + ' nhiệm vụ.'); draw();
+}
 
-window.addEventListener('hashchange',draw);
+window.addEventListener('hashchange', draw);
 draw();
-function insights(rows,url){
- const link=(k,v)=>{const q=new URLSearchParams(url.search);q.set(k,v);return esc('#/cong-khai?'+q)};
- const groups=k=>Array.from(rows.reduce((m,t)=>m.set(t[k],(m.get(t[k])||0)+1),new Map())).sort((a,b)=>b[1]-a[1]);
- const states=groups('alert'),owners=groups('owner');
- const bars=(items,key)=>items.map(([label,n],i)=>'<a class="vizBar" href="'+link(key,label)+'" style="--size:'+100*n/rows.length+'%;--ink:'+(key==='owner'?'#396995':/Trễ|Quá/.test(label)?'#bc3348':/Vượt|đúng hạn/.test(label)?'#18816d':'#bf821d')+';--delay:'+Math.min(i*55,400)+'ms"><span>'+esc(label)+'</span><b>'+n+'</b><i></i></a>').join('');
- return '<section class="insights" aria-label="Phân tích phân công"><div class="vizIntro"><div><small>GÓC ĐIỀU HÀNH</small><h2>'+rows.length+' nhiệm vụ</h2><a style="color:#ffdf95" href="#/cong-khai">Xóa bộ lọc</a><p>'+(rows.length?'Chọn một thanh để lọc bảng phía dưới.':'Chọn kỳ khác hoặc chờ Trưởng ban giao nhiệm vụ.')+'</p></div><img alt="" src="./bo-cong-viec.svg"></div><div><h3>Tình hình xử lý</h3>'+bars(states,'status')+(rows.length?'':'<p>Chưa có kết quả trong bộ lọc.</p>')+'</div><div><h3>Khối lượng theo chủ trì</h3>'+bars(owners,'owner')+(rows.length?'':'<p>Biểu đồ sẽ xuất hiện khi có phân công.</p>')+'</div></section>';
-}
-

@@ -1,5 +1,4 @@
 
-.pulse{display:flex;align-items:center;flex-wrap:wrap;gap:22px;background:radial-gradient(ellipse at top left,#344c75,#182d4a 60%,#162339);color:white;margin:22px 0;padding:24px;border-radius:20px;box-shadow:0 10px 24px #1624391a}.pulse h2{color:white;margin:7px 0}.pulse small{color:#ffda96;letter-spacing:.13em}.dial{position:relative;width:112px;display:grid;place-items:center}.dial b{position:absolute;font-size:25px}.dial svg{width:100%;height:auto}.segments{flex:1 1 290px;min-width:0}.segments a{display:grid;grid-template-columns:minmax(90px,1fr) 1fr 32px;gap:12px;align-items:center;color:white;padding:6px;border-radius:7px}.segments a:hover{background:#ffffff18}.segments progress{width:100%;accent-color:#71d8be}.segments b{text-align:right}
 .adminBand{display:flex;flex-wrap:wrap;gap:18px;padding:24px;background:linear-gradient(115deg,#571228,#96213b 64%,#653145);color:white;border-radius:18px;margin:18px 0}.adminBand strong{color:#ffe29a}.identity{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));align-items:end;gap:14px;margin:20px 0}.personRow{border-bottom:1px solid #e1e6ef;padding:15px 6px}.personRow summary{cursor:pointer;color:#27364c}.personRow small,td small{display:block;color:#53627a;overflow-wrap:anywhere;margin-top:5px}.personRow[open]{background:#f8faff;padding:16px;border-radius:12px}header .top{flex-wrap:wrap}
 
 :root{font-family:"Segoe UI",system-ui,sans-serif;color:#182741;background:#f4f6fa;line-height:1.5;--navy:#132745;--line:#d9e1ed;--muted:#546581;--accent:#195abd}*{box-sizing:border-box}
@@ -29,15 +28,9 @@ header{border-bottom:1px solid #ffffff22}.top nav a.selected{background:#ffffff2
 background:radial-gradient(ellipse at 47% 42%,#a71b32 0%,#7c1026 37%,transparent 72%),linear-gradient(145deg,#760b22,#350b1c 86%);overflow:hidden}
 .signin-brand::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.28;background-image:linear-gradient(#f0a47127 1px,transparent 1px),linear-gradient(90deg,#f0a47127 1px,transparent 1px);background-size:38px 38px;mask-image:radial-gradient(ellipse at 45% 50%,black,transparent 82%)}
 .signin-brand .brand,.signin-message{position:relative;z-index:1}.signin-brand .brand{align-self:flex-start}.signin-brand .eyebrow{color:#ffce85}.signin-brand h1{font-size:clamp(38px,5.3vw,82px);letter-spacing:-.055em;margin:.16em 0 0}.signin-brand h1 em{font-style:normal;color:#ffd48d}
-.login-diagram{position:relative;display:grid;justify-items:center;align-self:center;width:min(100%,440px);padding:32px 12px 20px;color:#ffdfab}
-.schema-root,.schema-nodes span{display:grid;place-items:center;border:1px solid #ffc9798a;border-radius:15px;background:#6c102aca;box-shadow:0 4px 22px #3b051e33}
-.schema-root{width:70px;height:70px;background:#a42e43;box-shadow:0 0 38px #ffb95c44}.schema-root .icon{width:34px;height:34px}.schema-stem{width:1px;height:40px;background:#efac7d}.schema-nodes{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:100%;justify-items:center;padding-top:22px}
-.schema-nodes::before{position:absolute;content:"";height:1px;left:12.5%;right:12.5%;top:0;background:linear-gradient(90deg,#dd9d76,#ffd289,#dd9d76)}
-.schema-nodes span{position:relative;width:50px;height:50px}.schema-nodes span::before{position:absolute;content:"";height:22px;width:1px;bottom:100%;background:#efac7d}.schema-nodes .icon{width:24px;height:24px}
 .signin-body{display:grid;place-items:center;background:#faf7f6;padding:28px}.signin-form{width:min(100%,420px);background:white;border:1px solid #e9e0e1;border-radius:16px;box-shadow:0 13px 45px #4d243214;padding:clamp(20px,4vw,38px)}.signin-form h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.02em}.signin-form .stack{gap:16px}.signin-form button{min-height:44px}
 .input-icon{position:relative;display:block}.input-icon .icon{position:absolute;top:50%;left:12px;transform:translateY(-50%);color:#8c4c5b;pointer-events:none}.input-icon input{padding:10px 12px 10px 38px}
 @media(max-width:660px){.signin{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.signin-brand{padding:20px 22px 22px;gap:15px}.signin-brand h1{font-size:34px}.login-diagram{display:none}.signin-body{padding:20px 16px 32px;align-items:start}.signin-form{margin-top:4px}.top nav a{padding:8px}.hero .actions a{white-space:normal}.filters>label{min-width:min(160px,100%);flex:1}.session{min-width:0}.pagination{flex-wrap:wrap}}
-.overview{display:grid;grid-template-columns:2fr repeat(3,1fr);padding:16px 20px;gap:13px;align-items:center}.completion>div{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}.completion span{font-size:13px;color:var(--muted)}.completion progress{display:block;width:100%;height:10px;appearance:none;border:0;background:#eaf0ef;margin-top:8px;border-radius:6px;overflow:hidden}.completion progress::-webkit-progress-bar{background:#eaf0ef}.completion progress::-webkit-progress-value{background:#278772}.completion progress::-moz-progress-bar{background:#278772}.summary-item{padding-left:14px;border-left:1px solid var(--line)}.summary-item small,.summary-item b{display:block}.summary-item b{font-size:20px}@media(max-width:750px){.overview{grid-template-columns:repeat(3,1fr)}.completion{grid-column:1/-1}.summary-item{padding-left:8px}} 
 .signin-art{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:53% 47%}
 .signin-brand::before{opacity:1;background:linear-gradient(180deg,#2c0818cc 0%,transparent 26%,transparent 56%,#290918ec 91%);mask-image:none}
 .signin-message h1{text-shadow:0 2px 16px #340817ab}
@@ -85,3 +78,195 @@ background:radial-gradient(ellipse at 47% 42%,#a71b32 0%,#7c1026 37%,transparent
 @keyframes growBar{from{transform:scaleX(0)}}@keyframes liftArt{50%{transform:translateY(-5px) rotate(3deg)}}@media(prefers-reduced-motion:no-preference){.vizBar i:before{animation:growBar .65s ease-out var(--delay) backwards}.vizIntro img{animation:liftArt 5s ease-in-out infinite}}@media(max-width:880px){.insights{grid-template-columns:1fr 1fr}.insights .vizIntro{grid-column:1/-1;justify-content:space-between}.vizIntro img{max-width:140px}}@media(max-width:560px){.insights{grid-template-columns:1fr;gap:10px}.insights>div{padding:16px}}
 
 .session .identityLink{display:flex;align-items:center;gap:8px;color:white;padding:6px 10px;border-radius:14px;background:#ffffff12;min-height:44px;max-width:100%}.identityLink:hover,.identityLink:focus-visible{background:#ffffff29;text-decoration:none}.identityLink>small{color:#ffdc98}.identityLink span:not(.portrait),.identityLink small{display:block!important}.identityLink .portrait{flex:none}.session:has(.identityLink){flex-wrap:wrap}
+
+/* ===== v15: bo sung giao dien ===== */
+.cards{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.focus-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+header .top{gap:22px}
+.top nav a{padding:8px 10px}
+.session{gap:10px}
+.session form{margin:0}
+.session .logout{padding:8px 10px;min-height:40px}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;background:#eef2f9;color:#23569d;white-space:nowrap;vertical-align:middle}
+.tag.red{background:#ffe7ec;color:#9f2631}.tag.amber{background:#fff1d6;color:#7a4b00}.tag.green{background:#dff3e9;color:#1d6b4e}.tag.purple{background:#efe6fb;color:#5b3f91}.tag.blue{background:#e5eefc;color:#23569d}.tag.gray{background:#eceaef;color:#4d4757}
+.badge.purple{background:#f1e9fc;color:#5b3f91}.badge.gray{background:#eceaef;color:#4d4757}.purple{color:#5b3f91}
+.notice-line{display:flex;align-items:center;gap:8px;background:#e3f5eb;color:#155c42;padding:10px 14px;border-radius:8px;margin:0 0 14px;font-weight:600}
+.error{margin:0 0 14px}
+button.danger,.button.danger{background:#fff;color:#a3172f;border-color:#e3a3b0}button.danger:hover{background:#ffeef1}
+.danger-zone{border-color:#efc4cd}.danger-zone summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:700;color:#a3172f}.danger-zone[open] summary{margin-bottom:8px}
+.details .wide{grid-column:1/-1}
+.notice.red{background:#fff3f5;border-color:#f0bcc6}.notice.red h2{color:#9f2631}.notice p{margin:6px 0;white-space:pre-wrap}
+.ok-line{display:flex;align-items:center;gap:8px;color:#1d6b4e;font-weight:700}
+
+/* Chuong thong bao */
+.bell{position:relative}
+.bell>summary{list-style:none;display:grid;place-items:center;position:relative;width:42px;height:42px;border-radius:12px;color:#fff;background:#ffffff14;cursor:pointer}
+.bell>summary::-webkit-details-marker{display:none}
+.bell>summary:hover,.bell[open]>summary{background:#ffffff2b}
+.bell>summary .icon{width:22px;height:22px}
+.bell>summary b{position:absolute;top:-4px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ffcf6e;color:#4a1020;font-size:12px;display:grid;place-items:center;border:2px solid #2a1624}
+.bell>summary b.fresh{background:#6ee7c1}
+.bell-panel{position:absolute;right:0;top:50px;z-index:30;width:min(360px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#fff;color:#182741;border:1px solid #e4dfe7;border-radius:14px;box-shadow:0 18px 50px #1d0f2040;padding:14px}
+.bell-panel h3{margin:0 0 8px;font-size:15px}
+.bell-panel ul{list-style:none;margin:0 0 12px;padding:0}
+.bell-panel li{padding:8px 4px 8px 10px;border-left:3px solid #8aa6d6;margin:4px 0;border-radius:4px;background:#fafbfe}
+.bell-panel li.red{border-color:#c9324b}.bell-panel li.amber{border-color:#d1952b}.bell-panel li.purple{border-color:#7d5cc0}.bell-panel li.blue{border-color:#3f6fb5}
+.bell-panel li a{color:#1c2c48;font-weight:600}.bell-panel li small{display:block}
+/* v14 an moi span trong .session khi man <=490px; nhan "Moi" trong chuong phai hien lai */
+.session .bell-panel .tag{display:inline-flex}
+.pw-reminder{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#ffcf6e;color:#4a1020;font-size:14px;font-weight:600;padding:7px 16px}
+.pw-reminder a{color:#6d0f27;text-decoration:underline}
+
+/* Viec cua toi */
+.todo-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:0 0 18px}
+.todo{background:#fff;border:1px solid var(--line);border-left:5px solid #3f6fb5;border-radius:14px;padding:12px 14px;box-shadow:0 5px 20px #27354a0a}
+.todo b{font-size:28px;line-height:1;margin-right:8px}.todo span{font-weight:700;color:#3c4458}
+.todo.red{border-left-color:#c9324b}.todo.red b{color:#a3172f}.todo.amber{border-left-color:#d1952b}.todo.amber b{color:#7a4b00}
+.todo ul{margin:8px 0 0;padding-left:18px;font-size:14px}.todo li{margin:2px 0}
+.myRow{border-left:4px solid transparent;padding-left:12px}.myRow.red{border-left-color:#c9324b}.myRow.amber{border-left-color:#d1952b}.myRow.green{border-left-color:#2a9a74}.myRow.purple{border-left-color:#7d5cc0}
+.myRow h3{margin:4px 0}.myRow h3 a{color:#1c2c48}
+.myRow .badge{margin-right:6px}
+.row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+/* Lich thang */
+.calendar{padding:16px}
+.cal-legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-head{font-size:12px;font-weight:800;letter-spacing:.06em;color:#5a5f70;text-align:center;padding:4px 0}
+.cal-cell{min-height:108px;min-width:0;display:flex;flex-direction:column;gap:3px;padding:7px;border:1px solid #ebe5ee;border-radius:12px;background:#fff;color:#182741;overflow:hidden}
+.cal-cell:hover{border-color:#c8a0ae;text-decoration:none;box-shadow:0 6px 16px #2a142412}
+.cal-cell b{font-size:14px}.cal-cell small{color:var(--muted);font-size:11px}
+.cal-cell.weekend{background:#fbfafc}.cal-cell.today{border:2px solid #a71932}.cal-cell.today b{color:#a71932}
+.cal-cell.picked{background:#fff6e6;border-color:#d1952b}
+.muted-cell{background:transparent;border-style:dashed;border-color:#efeaf1}
+.chip{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:6px;background:#e5eefc;color:#23569d}
+.cal-legend .chip{display:inline-block;font-size:12px}
+.chip.done{background:#dff3e9;color:#1d6b4e}.chip.late{background:#ffe7ec;color:#9f2631}.chip.submitted{background:#efe6fb;color:#5b3f91}.chip.intake{background:#eceaef;color:#4d4757}.chip.due{background:#fff1d6;color:#7a4b00}
+.cal-list{list-style:none;margin:10px 0 0;padding:0}.cal-list li{display:grid;gap:3px;padding:10px 0;border-top:1px solid #eee9ed}.cal-list .chip{justify-self:start}
+@media(max-width:700px){.cal-grid{gap:3px}.cal-cell{min-height:58px;padding:4px;border-radius:8px}.cal-cell .chip{font-size:0;height:6px;padding:0;margin-top:2px}.cal-cell small{display:none}.calendar{padding:10px}}
+
+/* Ra soat du lieu */
+.audit .actions{margin:12px 0}
+.audit-list{list-style:none;margin:10px 0 0;padding:0}
+.audit-list li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #eee9ed}
+.audit-list li small{display:block;margin-top:3px;overflow-wrap:anywhere}
+
+/* Nut lam moi khi du lieu thay doi luc dang nhap lieu */
+.refresh-chip{position:fixed;z-index:40;right:18px;bottom:18px;background:#2a1624;color:#fff;border:0;border-radius:999px;padding:11px 18px;box-shadow:0 10px 28px #1d0f2055;font-weight:700}
+.refresh-chip:hover{background:#4a1a33}
+
+/* Phieu tai khoan */
+dialog.slip{border:0;border-radius:16px;padding:22px;width:min(520px,calc(100vw - 24px));box-shadow:0 30px 80px #1d0f2066}
+dialog.slip::backdrop{background:#1d0f2088}
+.slip-paper{border:1px dashed #b98a96;border-radius:12px;padding:18px}
+.slip-paper small{letter-spacing:.06em;color:#8a2440;font-weight:700}
+.slip-paper h2{margin:6px 0 12px;font-size:20px}
+.slip-paper .mono{font-family:Consolas,"Courier New",monospace;font-size:20px;letter-spacing:.08em}
+.slip-warn{color:#9f2631;font-weight:700}
+
+/* Dau trang, chan trang */
+.signin-lead{margin:.6em 0 0;color:#ffe3b8;font-size:clamp(14px,1.4vw,17px);letter-spacing:.02em}
+.site-foot{max-width:1440px;margin:0 auto;padding:6px 34px 28px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:#7a7484;font-size:13px}
+
+/* Bang thanh the tren dien thoai */
+@media(max-width:700px){
+  table.cards-on-mobile thead{display:none}
+  table.cards-on-mobile,table.cards-on-mobile tbody,table.cards-on-mobile tr,table.cards-on-mobile td{display:block;width:100%}
+  table.cards-on-mobile tr{border:1px solid #ebe5ee;border-radius:12px;margin:0 0 10px;padding:6px 10px;background:#fff}
+  table.cards-on-mobile td{border:0;padding:6px 0;display:grid;grid-template-columns:minmax(92px,34%) 1fr;gap:8px;min-width:0}
+  table.cards-on-mobile td::before{content:attr(data-label);font-size:12px;font-weight:700;color:#6a6478}
+  table.cards-on-mobile td:first-child{grid-template-columns:1fr}
+  table.cards-on-mobile td:first-child::before{display:none}
+  table.cards-on-mobile td.blank{display:none}
+  .table-wrap{padding:0 10px}
+  .task-title{min-width:0}
+  .site-foot{padding:6px 16px 24px}
+  .bell-panel{position:fixed;left:12px;right:12px;top:auto;width:auto}
+}
+
+/* Ban in */
+@media print{
+  header,.site-foot,.no-print,.filters,.quick-filters,.period-bar,.view-control,.refresh-chip,.bell,.actions,.pagination,.danger-zone,form{display:none!important}
+  body,:root{background:#fff!important}
+  main{padding:0;max-width:none}
+  .hero{background:#fff!important;color:#000;border:0;padding:0}.hero h1,.hero .eyebrow{color:#000}
+  .panel,.card{box-shadow:none!important;break-inside:avoid}
+  *{animation:none!important;transition:none!important}
+  table{font-size:11px}th,td{padding:5px 7px}
+  body.printing-slip>*:not(dialog){display:none!important}
+  body.printing-slip dialog.slip{position:static;box-shadow:none}
+  body.printing-slip dialog.slip .actions,body.printing-slip .slip-warn{display:none!important}
+}
+
+/* Anh minh hoa giu dung ty le (the img co thuoc tinh width/height de tranh nhay bo cuc) */
+.vizIntro img{height:auto;max-height:230px;object-fit:contain}
+.signin-art{height:auto}
+.signin-brand .signin-art{height:55%}
+
+/* Vong tien do: so % nam giua vong (luat .dial cua v14 o dong 2 da bi bo cung .pulse) */
+.dial{position:relative;display:grid;place-items:center}
+.dial svg{display:block;width:100%;height:auto}
+.dial b{position:absolute;font-size:25px;line-height:1}
+@media(max-width:480px){.gauge .dial b{font-size:18px}}
+
+/* Man 1366 px: tieu de cot dai ("Thoi gian thuc te", "San pham dau ra") duoc xuong dong de bang vua khung, cot Chu tri khong bi ep */
+.table-wrap thead th{white-space:normal;vertical-align:bottom}
+@media(min-width:701px){.table-wrap th,.table-wrap td{padding-left:10px;padding-right:10px}}
+.nowrap{white-space:nowrap}
+
+/* Tranh minh hoa 3D (ChatGPT, 06/12/2026): dau trang (Viec cua toi, Lich), tieu de (Bao cao, Quan tri, Ho so), khung trong */
+.hero.has-art{padding-right:clamp(170px,19vw,260px)}
+.hero>:not(.hero-art){position:relative;z-index:1}
+.hero-art{position:absolute;z-index:0;right:clamp(14px,2.4vw,34px);top:50%;translate:0 -50%;height:min(calc(100% - 14px),196px);width:auto;aspect-ratio:1;pointer-events:none;filter:drop-shadow(0 14px 16px #1c041066)}
+.title-main{display:flex;align-items:center;gap:14px;min-width:0}
+.title-art{width:84px;height:84px;flex:none;filter:drop-shadow(0 8px 10px #3b122533)}
+.empty .empty-art{width:132px;height:auto}
+/* Hieu ung xoay truc dung - vo hat - tan bien 7 giay ve tren canvas (motion.mjs animateIllustrations) thay cho nhap nho cu */
+.vizIntro img{animation:none}
+.art-canvas{pointer-events:none}
+.vizIntro .art-canvas{flex:none;filter:drop-shadow(0 10px 10px #24041680)}
+@media(max-width:700px){
+  .hero.has-art{padding-right:20px}
+  .hero-art{top:12px;right:8px;translate:none;width:92px;height:auto}
+  .hero.has-art .title>div:first-child{padding-right:84px;min-height:78px}
+  .title-art{width:58px;height:58px}
+  .empty .empty-art{width:108px}
+}
+@media print{.hero-art,.title-art,.empty-art,.art-canvas{display:none!important}}
+
+/* Man dang nhap: lien ket "Quen mat khau?" va man Khoi phuc mat khau */
+.signin-form [hidden]{display:none!important}
+.link-btn{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:4px 2px;color:#92213c;font-weight:650;cursor:pointer;white-space:normal}
+.link-btn:hover{background:none;text-decoration:underline;filter:none}
+.link-btn .icon{width:16px;height:16px}
+.signin-form .link-btn,.signin-body .link-btn{min-height:0;margin-top:0}
+.login-view .form-row{display:flex;justify-content:flex-end;margin:-10px 0 -6px}
+.recover-view .back{margin:0 0 16px -2px;color:#5b4a58}
+.recover-badge{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#a71932,#5e0d22);color:#ffd88a;box-shadow:0 10px 24px #6b0f2530;margin-bottom:14px}
+.recover-badge .icon{width:26px;height:26px}
+.recover-view h2{margin:0 0 6px}
+.recover-view .recover-lead{margin:0 0 4px}
+.recover-form .primary{width:100%;gap:8px}
+.recover-form .primary .icon{width:18px;height:18px}
+.field-error{margin:-8px 0 0;color:#a3172f;font-size:13.5px;font-weight:600;line-height:1.45}
+.signin-form input[aria-invalid=true]{border-color:#c9324b;box-shadow:0 0 0 3px #c9324b22}
+.is-busy{cursor:progress;opacity:.88}
+.is-busy .icon{display:none}
+.is-busy::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid #ffffff70;border-top-color:#fff;animation:spinTQ .8s linear infinite}
+@keyframes spinTQ{to{transform:rotate(1turn)}}
+.recover-done{text-align:center;padding:4px 0}
+.recover-done .done-icon{width:58px;height:58px;margin:4px auto 12px;border-radius:50%;display:grid;place-items:center;background:#dff3e9;color:#1d6b4e;box-shadow:0 0 0 8px #dff3e966}
+.recover-done .done-icon .icon{width:30px;height:30px}
+.recover-done h3{margin:0 0 6px;font-size:20px;color:#1c2c48}
+.recover-done p{margin:0 0 18px;color:#4c4456;line-height:1.6;overflow-wrap:anywhere}
+.done-actions{display:grid;gap:10px}
+.recover-alt{display:flex;gap:12px;align-items:flex-start;margin-top:22px;padding:14px;border:1px solid #eadfe3;border-radius:12px;background:#fbf8f9}
+.recover-alt-icon{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#f3e4e9;color:#8a2440}
+.recover-alt-icon .icon{width:18px;height:18px}
+.recover-alt b{display:block;color:#2a1f2e;font-size:14px}
+.recover-alt p{margin:4px 0 6px;font-size:13.5px;color:#5b5466;line-height:1.5;overflow-wrap:anywhere}
+.recover-note{display:flex;gap:8px;align-items:flex-start;margin:16px 0 0;font-size:12.5px;color:#7a7484;line-height:1.5}
+.recover-note .icon{flex:none;width:16px;height:16px;margin-top:2px;color:#8a2440}
+@media(prefers-reduced-motion:no-preference){.signin-form .login-view,.signin-form .recover-view{animation:riseTQ .32s ease-out}}
+/* Dien thoai: nut "Tam dung chuyen dong" len goc phai tren, khong de len dong gioi thieu */
+@media(max-width:660px){.signin-brand .motion-control{top:14px;bottom:auto;right:12px;min-height:32px;padding:4px 9px;font-size:11px}}

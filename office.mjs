@@ -1,5 +1,5 @@
-import Zip from './zip.mjs';
-import {completion,progressOf} from './workflow.mjs';
+import Zip from './zip.mjs?v=15';
+import {completion,progressOf} from './workflow.mjs?v=15';
 const x=v=>String(v??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const ns='http://schemas.openxmlformats.org/',rel=ns+'officeDocument/2006/relationships',mime='application/vnd.openxmlformats-officedocument.';
 export const types={docx:mime+'wordprocessingml.document',xlsx:mime+'spreadsheetml.sheet'};
@@ -11,8 +11,8 @@ export async function office(ext,tasks,q,people,today){
  const period=[({assigned:'Ngày giao',deadline:'Hạn xử lý',finished:'Ngày hoàn thành'}[q.get('by')]||'Ngày nhận')+' · '+(date(q.get('from'))||'Đầu kỳ')+' – '+(date(q.get('to'))||'Hiện có'),person(q.get('person')),q.get('status'),q.get('q'),'Lập ngày '+date(today)].filter(Boolean).join('   /   ');
  const head=['Mã','Nhiệm vụ','Chủ trì','Phối hợp','Ngày nhận','Ngày giao','Hạn','Hoàn thành','Số ngày','Lệch hạn (+ trễ)','Tiến độ (%)','Kết quả','Mã sản phẩm','Phút dự kiến','Số văn bản','Sản phẩm đầu ra','Ngày văn bản'];
  const rows=tasks.map(t=>{const r=completion(t);return [t.id,t.title,t.assignee,(t.partnerLabels||t.partners.map(person)).join(', '),date(t.received),date(t.assigned),date(t.deadline),date(t.finished),r?.days,r?.difference,progressOf(t),t.alert,t.product,t.minutes==null?'':t.minutes*t.quantity,t.output?.number,t.output?.title,date(t.output?.issued)]});
- const done=tasks.filter(t=>t.phase==='done').length,late=tasks.filter(t=>t.alert==='Quá hạn').length;
- const stats=[['Tổng nhiệm vụ',rows.length],['Đã hoàn thành',done],['Chưa hoàn thành',rows.length-done],['Trong đó quá hạn',late],['Tỷ lệ hoàn thành',rows.length?(100*done/rows.length).toFixed(1)+'%':'—']];
+ const done=tasks.filter(t=>t.phase==='done').length,late=tasks.filter(t=>t.alert==='Quá hạn').length,review=tasks.filter(t=>t.phase==='submitted').length;
+ const stats=[['Tổng nhiệm vụ',rows.length],['Đã hoàn thành',done],['Chưa hoàn thành',rows.length-done],['Trong đó chờ duyệt',review],['Trong đó quá hạn',late],['Tỷ lệ hoàn thành',rows.length?(100*done/rows.length).toFixed(1).replace('.',',')+'%':'—']];
  const groups=new Map();
  for(const r of rows){const k=r[2]||'Chờ phân công';if(!groups.has(k))groups.set(k,[k,0,0,0]);const g=groups.get(k);g[1]++;if(r[7])g[2]++;if(r[11]==='Quá hạn')g[3]++}
  const owners=[['Chủ trì','Tổng','Hoàn thành','Quá hạn chưa xong'],...groups.values()];

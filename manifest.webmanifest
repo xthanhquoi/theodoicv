@@ -1,0 +1,16 @@
+{
+  "name": "Theo dõi công việc · Ban Xây dựng Đảng xã Thạnh Quới",
+  "short_name": "Theo dõi CV",
+  "description": "Tiếp nhận, phân công, báo tiến độ, ghi kết quả và báo cáo công việc của Ban Xây dựng Đảng.",
+  "lang": "vi",
+  "start_url": "./#/mine",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#3b1225",
+  "theme_color": "#3b1225",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
