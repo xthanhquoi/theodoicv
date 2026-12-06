@@ -76,7 +76,7 @@ function draw() {
   if (!profile) context={error:banner};
   else if (url.pathname==='/cong-khai' || !managed) {
     const period=boardPeriod(url.searchParams,date);
-    const matches=publicView(board.filter(t=>withinBoardPeriod(t.assigned,period)),url.searchParams.get('q') || '',date);
+    const matches=publicView(board.filter(t=>(!url.searchParams.get('owner')||t.owner===url.searchParams.get('owner'))&&withinBoardPeriod(t.assigned,period)),url.searchParams.get('q') || '',date);
     const status=url.searchParams.get('status');
     context={...common,page:'public',period,total:matches.length,counts:countStatuses(matches),tasks:status ? matches.filter(t=>t.alert===status):matches};
   } else {
@@ -128,6 +128,7 @@ function draw() {
       main.querySelectorAll('[data-export]').forEach(btn=>btn.onclick=()=>personalFile(btn.dataset.export,board,profile,url.searchParams,date).catch(e=>notify(e.message)));
     }
   }
+  if(profile&&url.pathname==='/cong-khai')main.querySelector('.flight')?.insertAdjacentHTML('beforebegin',insights(context.tasks,url));
   eyes(area);
   destroyMotion=animateArtwork(area);
 }
@@ -291,3 +292,11 @@ async function migrate(fields){
 
 window.addEventListener('hashchange',draw);
 draw();
+function insights(rows,url){
+ const link=(k,v)=>{const q=new URLSearchParams(url.search);q.set(k,v);return esc('#/cong-khai?'+q)};
+ const groups=k=>Array.from(rows.reduce((m,t)=>m.set(t[k],(m.get(t[k])||0)+1),new Map())).sort((a,b)=>b[1]-a[1]);
+ const states=groups('alert'),owners=groups('owner');
+ const bars=(items,key)=>items.map(([label,n],i)=>'<a class="vizBar" href="'+link(key,label)+'" style="--size:'+100*n/rows.length+'%;--ink:'+(key==='owner'?'#396995':/Trễ|Quá/.test(label)?'#bc3348':/Vượt|đúng hạn/.test(label)?'#18816d':'#bf821d')+';--delay:'+Math.min(i*55,400)+'ms"><span>'+esc(label)+'</span><b>'+n+'</b><i></i></a>').join('');
+ return '<section class="insights" aria-label="Phân tích phân công"><div class="vizIntro"><div><small>GÓC ĐIỀU HÀNH</small><h2>'+rows.length+' nhiệm vụ</h2><a style="color:#ffdf95" href="#/cong-khai">Xóa bộ lọc</a><p>'+(rows.length?'Chọn một thanh để lọc bảng phía dưới.':'Chọn kỳ khác hoặc chờ Trưởng ban giao nhiệm vụ.')+'</p></div><img alt="" src="./bo-cong-viec.svg"></div><div><h3>Tình hình xử lý</h3>'+bars(states,'status')+(rows.length?'':'<p>Chưa có kết quả trong bộ lọc.</p>')+'</div><div><h3>Khối lượng theo chủ trì</h3>'+bars(owners,'owner')+(rows.length?'':'<p>Biểu đồ sẽ xuất hiện khi có phân công.</p>')+'</div></section>';
+}
+
