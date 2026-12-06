@@ -1,4 +1,4 @@
-import {eyes,changeForm,recovery,avatar,compress,profilePage,personalPage,personalFile,esc} from './personal.mjs?v=11';
+import {eyes,changeForm,recovery,avatar,compress,profilePage,personalPage,personalFile,esc} from './personal.mjs?v=13';
 let info={},skip=false,dirty=false;
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import {EmailAuthProvider,reauthenticateWithCredential,updatePassword,getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
@@ -107,13 +107,17 @@ function draw() {
     const nav=area.querySelector('nav[aria-label="Điều hướng"]');
     const special=['/mine','/profile'].includes(url.pathname);
     if(special)nav.querySelectorAll('a').forEach(a=>{a.classList.remove('selected');a.removeAttribute('aria-current')});
-    for(const [path,label] of [['/mine','Việc của tôi'],['/profile','Hồ sơ']])
+    for(const [path,label] of [['/mine','Việc của tôi']])
       nav.insertAdjacentHTML('beforeend','<a href="#'+path+'" '+(url.pathname===path?'class="selected" aria-current="page"':'')+'>'+(path==='/profile'?avatar(profile,info.photo):'')+label+'</a>');
+    const name=area.querySelector('.session>span'),identity=document.createElement('a');
+    identity.href='#/profile';identity.className='identityLink';identity.title='Mở hồ sơ cá nhân';
+    identity.innerHTML=avatar(profile,info.photo);
+    name.replaceWith(identity);identity.append(name);identity.insertAdjacentHTML('beforeend','<small>Hồ sơ ›</small>');
     const note=banner?'<p role="status">'+esc(banner)+'</p>':'';
     if(!info.changed&&!skip){
       main.innerHTML='<div class="firstPass">'+note+changeForm(true)+'<button id="later">Để sau trong phiên này</button></div>';
       main.querySelector('#later').onclick=()=>{skip=true;draw()};
-    }else if(url.pathname==='/profile')main.innerHTML=note+profilePage(profile,info,auth.currentUser.email);
+    }else if(url.pathname==='/profile')main.innerHTML=note+profilePage(profile,info,auth.currentUser.email,common.role);
     else if(url.pathname==='/mine'){
       main.innerHTML=personalPage(board,profile,url.searchParams,date);
       const form=main.querySelector('form'),sync=()=>{
