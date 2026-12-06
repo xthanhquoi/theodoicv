@@ -1,16 +1,16 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, inMemoryPersistence, setPersistence, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import { config } from './firebase-config.mjs?v=15';
-import { render } from './view.mjs?v=15';
-import { animateArtwork, animateIllustrations } from './motion.mjs?v=15';
-import { applyAction, publish, filterTasks, publicView, manages, today, status } from './model.mjs?v=15';
-import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames } from './workflow.mjs?v=15';
-import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=15';
-import { audit } from './ra-soat.mjs?v=15';
+import { config } from './firebase-config.mjs?v=15.2';
+import { render } from './view.mjs?v=15.2';
+import { animateArtwork, animateIllustrations } from './motion.mjs?v=15.2';
+import { applyAction, publish, filterTasks, publicView, manages, today, status } from './model.mjs?v=15.2';
+import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames } from './workflow.mjs?v=15.2';
+import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=15.2';
+import { audit } from './ra-soat.mjs?v=15.2';
 
 const area = document.querySelector('#cloud-app');
-const catalog = await fetch('./catalog.json?v=15').then(r => r.json());
+const catalog = await fetch('./catalog.json?v=15.2').then(r => r.json());
 const app = initializeApp(config, 'theo-doi-cong-viec');
 const auth = getAuth(app), db = getFirestore(app);
 const paths = { people: 'tdcv_nguoi', tasks: 'tdcv_nhiemvu', board: 'tdcv_bangphancong', log: 'tdcv_nhatky', hoso: 'tdcv_hoso' };
@@ -123,9 +123,9 @@ function alertsFor(date) {
   const count = (fn) => tasks.filter(fn).length;
   if (['leader', 'admin'].includes(profile.role)) {
     const n1 = count(t => t.phase === 'intake'); if (n1) out.push({ tone: 'blue', text: n1 + ' hồ sơ chờ giao việc', href: '/?status=' + encodeURIComponent('Chờ giao việc') });
-    const n2 = count(t => t.phase === 'submitted'); if (n2) out.push({ tone: 'purple', text: n2 + ' kết quả chủ trì đã báo, chờ duyệt / ghi văn bản', href: '/?status=' + encodeURIComponent('Chờ duyệt') });
+    const n2 = count(t => t.phase === 'submitted'); if (n2) out.push({ tone: 'purple', text: n2 + ' kết quả chủ trì đã báo, đang chờ Văn thư duyệt', href: '/?status=' + encodeURIComponent('Chờ duyệt') });
   } else if (profile.role === 'clerk') {
-    const n2 = count(t => t.phase === 'submitted'); if (n2) out.push({ tone: 'purple', text: n2 + ' kết quả chờ ghi văn bản đầu ra', href: '/?status=' + encodeURIComponent('Chờ duyệt') });
+    const n2 = count(t => t.phase === 'submitted'); if (n2) out.push({ tone: 'purple', text: n2 + ' kết quả chờ duyệt: xem sản phẩm, ghi văn bản hoặc trả bổ sung', href: '/?status=' + encodeURIComponent('Chờ duyệt') });
   }
   if (manages(profile)) { const n3 = count(t => isOpen(t.phase) && t.deadline && t.deadline < date); if (n3) out.push({ tone: 'red', text: n3 + ' việc quá hạn trong toàn Ban', href: '/?status=' + encodeURIComponent('Quá hạn') }); }
   return out;
@@ -223,7 +223,7 @@ async function save(form) {
   });
   tasks = [...tasks.filter(t => t.id !== id), task];
   markSeen(task);
-  say({ intake: 'Đã tiếp nhận ' + id + '.', assign: 'Đã lưu phân công.', 'update-progress': 'Đã lưu tiến độ.', report: 'Đã báo tiến độ.', submit: 'Đã báo hoàn thành. Việc chuyển sang Chờ duyệt.', return: 'Đã trả bổ sung cho người chủ trì.', reopen: 'Đã mở lại nhiệm vụ.', 'file-output': 'Đã ghi văn bản đầu ra, nhiệm vụ hoàn thành.', 'correct-output': 'Đã lưu đính chính.', cancel: 'Đã hủy nhiệm vụ.' }[form.get('action')] || 'Đã lưu.');
+  say({ intake: 'Đã tiếp nhận ' + id + '.', assign: 'Đã lưu phân công.', 'update-progress': 'Đã lưu tiến độ.', report: 'Đã báo tiến độ.', submit: 'Đã báo hoàn thành. Văn thư sẽ xem lại sản phẩm và duyệt.', return: 'Đã trả bổ sung cho người chủ trì.', reopen: 'Đã mở lại nhiệm vụ.', 'file-output': 'Đã ghi văn bản đầu ra, nhiệm vụ hoàn thành.', 'correct-output': 'Đã lưu đính chính.', cancel: 'Đã hủy nhiệm vụ.' }[form.get('action')] || 'Đã lưu.');
   visit(task.phase === 'cancelled' ? (manages(profile) ? '/' : '/mine') : '/task?id=' + encodeURIComponent(id));
 }
 function download(content, type, name) {
@@ -240,7 +240,7 @@ function csv(q) {
 }
 async function exportOffice(ext, q) {
   if (!manages(profile)) return;
-  const { office, types } = await import('./office.mjs?v=15');
+  const { office, types } = await import('./office.mjs?v=15.2');
   download(await office(ext, selectedRows(q), q, people, today()), types[ext], 'bao-cao-' + today() + '.' + ext);
 }
 async function resync() {

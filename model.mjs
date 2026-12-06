@@ -1,4 +1,4 @@
-import { completion, phases, isOpen, isPending, matchProduct, proposedDeadline, milestone, progressOf } from './workflow.mjs?v=15';
+import { completion, phases, isOpen, isPending, matchProduct, proposedDeadline, milestone, progressOf } from './workflow.mjs?v=15.2';
 
 export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 const must = (condition, message) => { if (!condition) throw new Error(message); };
@@ -33,7 +33,8 @@ export function actionsFor(user, task) {
     submit: owner && isOpen(ph),
     file: clerk && (isOpen(ph) || ph === 'submitted'),
     correct: clerk && ph === 'done',
-    ret: leader && ph === 'submitted',
+    // 07/12/2026: Văn thư xem lại sản phẩm chủ trì đã báo và duyệt (đạt: ghi văn bản; chưa đạt: trả bổ sung), không cần Trưởng ban duyệt.
+    ret: clerk && ph === 'submitted',
     reopen: leader && ph === 'done',
     cancel: (leader && ['intake', 'assigned', 'active', 'returned', 'submitted'].includes(ph)) || (clerk && ph === 'intake'),
   };
@@ -98,7 +99,7 @@ export function applyAction({ form, previous, user, people, catalog, id, timesta
     event = 'Chủ trì báo hoàn thành';
     detail = [note, url].filter(Boolean).join(' · ');
   } else if (action === 'return') {
-    must(allowed.ret, 'Chỉ Trưởng ban trả lại kết quả đang chờ duyệt.');
+    must(allowed.ret, 'Chỉ Văn thư trả lại kết quả đang chờ duyệt.');
     const reason = read(form, 'reason', 1000);
     must(reason, 'Ghi nội dung cần bổ sung.');
     task = { ...previous, phase: 'returned' };
@@ -129,7 +130,7 @@ export function applyAction({ form, previous, user, people, catalog, id, timesta
       event = 'Đính chính văn bản đầu ra';
       detail = (old ? old.number + ' → ' : '') + number + ' · ' + reason;
     } else {
-      event = user.role === 'admin' ? 'Quản trị ghi văn bản đầu ra' : 'Văn thư ghi văn bản đầu ra';
+      event = (user.role === 'admin' ? 'Quản trị' : 'Văn thư') + (previous.phase === 'submitted' ? ' duyệt kết quả, ghi văn bản đầu ra' : ' ghi văn bản đầu ra');
       detail = number + ' · ' + title;
     }
   } else if (action === 'cancel') {
