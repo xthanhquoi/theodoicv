@@ -270,3 +270,71 @@ dialog.slip::backdrop{background:#1d0f2088}
 @media(prefers-reduced-motion:no-preference){.signin-form .login-view,.signin-form .recover-view{animation:riseTQ .32s ease-out}}
 /* Dien thoai: nut "Tam dung chuyen dong" len goc phai tren, khong de len dong gioi thieu */
 @media(max-width:660px){.signin-brand .motion-control{top:14px;bottom:auto;right:12px;min-height:32px;padding:4px 9px;font-size:11px}}
+
+/* ===== v15.1 (07/12/2026): le trong cho khung, bieu tuong khong dinh chu, nut va mau bong bay hon ===== */
+/* 1. Khung ca nhan (Ho so, Viec cua toi): .panel khong co le trong, cac trang khac dung .inset; khung nay truoc day sat vien */
+.panel.personal{padding:22px 24px 24px}
+.panel.personal>h2{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:19px;line-height:1.3}
+.panel.personal>h2 .icon{width:22px;height:22px;color:#a71932}
+.panel.personal>p{margin:0 0 14px;line-height:1.6}
+.panel.personal>p:last-child{margin-bottom:0}
+.panel.personal>small{display:block;margin-top:8px;color:var(--muted)}
+.panel.personal .stack{margin-top:0}
+.panel.personal .profileHead{margin:0 0 18px;padding:14px 16px;border:1px solid #f0e1e5;border-radius:14px;background:linear-gradient(135deg,#fffaf2,#fdf2f4)}
+.panel.personal .identity{margin:0}
+.panel.personal .actions{margin:16px 0 8px}
+.panel.personal>.empty{margin:0;padding:12px 0 4px}
+.panel.personal .myRow{border:1px solid var(--line);border-left:4px solid currentColor;border-radius:12px;padding:14px 18px 16px;margin:0 0 12px;background:linear-gradient(180deg,#fff,#fcfafd);box-shadow:0 1px 2px #1d10200a;transition:box-shadow .18s ease}
+.panel.personal .myRow:hover{box-shadow:0 1px 2px #1d10200a,0 12px 26px -16px #2a102a66}
+.panel.personal .myRow:last-child{margin-bottom:0}
+.panel.personal .myRow h3{margin:4px 0 8px;font-size:17px;line-height:1.35}
+.panel.personal .myRow .row-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.myRow progress{-webkit-appearance:none;appearance:none;display:block;width:100%;height:8px;border:0;border-radius:99px;overflow:hidden;background:#efe8ee;margin:10px 0 8px}
+.myRow progress::-webkit-progress-bar{background:#efe8ee;border-radius:99px}
+.myRow progress::-webkit-progress-value{border-radius:99px;background:linear-gradient(180deg,#db546b,#a3172f);box-shadow:inset 0 1px 0 #ffffff70}
+.myRow progress::-moz-progress-bar{border-radius:99px;background:linear-gradient(180deg,#db546b,#a3172f)}
+/* 2. Bieu tuong o dau tieu de, dong tom tat: co khoang cach voi chu */
+.panel-head h2{display:flex;align-items:center;gap:10px}
+.panel-head h2>.icon,.inset>h2>.icon{color:#a71932}
+details.panel>summary>.icon{margin:0 8px 0 4px;color:#a71932;vertical-align:-4px}
+/* 3. Nut: nut phu trang bong, nut chinh do bong co vet sang; giu nguyen nut dac biet (mat khau, Thoat, chuyen dong, lien ket) */
+button:where(:not(.link-btn,.eye,.logout,.motion-control,.primary,.danger)),.button:where(:not(.primary,.danger)){border-color:#d9d1de;border-radius:10px;color:#36263b;background:linear-gradient(180deg,#fff 0%,#f6f3f8 100%);box-shadow:inset 0 1px 0 #fff,0 1px 2px #2a12260f,0 4px 10px -8px #2a122659;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease}
+button:where(:not(.link-btn,.eye,.logout,.motion-control,.primary,.danger)):hover,.button:where(:not(.primary,.danger)):hover{filter:none;border-color:#c5b6cc;color:#24162a;background:linear-gradient(180deg,#fff 0%,#f0eaf3 100%);box-shadow:inset 0 1px 0 #fff,0 2px 4px #2a12261a,0 10px 18px -12px #2a122673}
+button:where(:not(.link-btn,.eye,.logout,.motion-control,.primary,.danger)):active,.button:where(:not(.primary,.danger)):active{background:linear-gradient(180deg,#efe9f2,#faf8fb);box-shadow:inset 0 2px 5px #2a122624}
+.primary{position:relative;isolation:isolate;overflow:hidden;color:#fff;border:1px solid #80112a;border-radius:10px;background:linear-gradient(180deg,#d6445d 0%,#b8233c 46%,#9f1733 54%,#8e112b 100%);box-shadow:inset 0 1px 0 #ffffff5e,inset 0 -1px 0 #00000030,0 1px 2px #5c0a1a47,0 8px 18px -10px #a3172fd9;text-shadow:0 1px 1px #00000038;transition:background .16s ease,box-shadow .16s ease,transform .16s ease}
+.primary:hover{filter:none;color:#fff;background:linear-gradient(180deg,#e05169 0%,#c22a44 46%,#a91b38 54%,#96132f 100%);box-shadow:inset 0 1px 0 #ffffff6b,inset 0 -1px 0 #00000030,0 2px 4px #5c0a1a47,0 14px 26px -12px #a3172ff0;transform:translateY(-1px)}
+.primary:active{transform:none;background:linear-gradient(180deg,#9a1530 0%,#b4213b 100%);box-shadow:inset 0 2px 6px #00000047}
+.primary::after{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:0;width:40%;background:linear-gradient(105deg,transparent 0%,#ffffff55 50%,transparent 100%);transform:translateX(-160%) skewX(-18deg);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.primary::after{transition:transform .75s ease}.primary:hover::after{transform:translateX(330%) skewX(-18deg)}}
+button.danger,.button.danger{border-radius:10px;background:linear-gradient(180deg,#fff 0%,#fdf0f3 100%);border-color:#e6a9b6;color:#a3172f;box-shadow:inset 0 1px 0 #fff,0 1px 2px #a3172f1f,0 6px 14px -10px #a3172f66}
+button.danger:hover,.button.danger:hover{filter:none;background:linear-gradient(180deg,#fff6f8 0%,#fbe1e7 100%);border-color:#d98596}
+button:disabled,.button[aria-disabled=true]{opacity:.62;cursor:not-allowed;box-shadow:none}
+.primary:disabled,.primary:disabled:hover{opacity:.62;cursor:not-allowed;transform:none;box-shadow:none}
+:where(button,.button,a,summary,input,select,textarea):focus-visible{outline:3px solid #e9a3b1;outline-offset:2px}
+/* 4. O nhap: vien mem, vong sang khi chon; nut chon tep dep hon */
+input:not([type=checkbox],[type=radio],[type=file],[type=range]),select,textarea{border-color:#d4cbd9;border-radius:10px;box-shadow:inset 0 1px 2px #2a12260f;transition:border-color .15s ease,box-shadow .15s ease}
+input:not([type=checkbox],[type=radio],[type=file],[type=range]):hover,select:hover,textarea:hover{border-color:#c0b2c7}
+input:not([type=checkbox],[type=radio],[type=file],[type=range]):focus,select:focus,textarea:focus{outline:none;border-color:#b8233c;box-shadow:0 0 0 4px #b8233c24,inset 0 1px 2px #2a12260f}
+input[type=file]{padding:6px;border:1px dashed #cdbfd3;border-radius:12px;background:#fcfafd;cursor:pointer}
+input[type=file]::file-selector-button{margin-right:12px;padding:8px 14px;border:1px solid #d9d1de;border-radius:8px;background:linear-gradient(180deg,#fff,#f3eff5);box-shadow:inset 0 1px 0 #fff,0 1px 2px #2a12261a;font:inherit;font-weight:650;color:#36263b;cursor:pointer}
+input[type=file]:hover::file-selector-button{background:linear-gradient(180deg,#fff,#ece5f0)}
+/* 5. Khung, the so lieu, nhan trang thai, thanh dau trang, khung tieu de do: bong nhe, do bong mem */
+.panel{border-color:#e7e1ea;border-radius:16px;box-shadow:0 1px 2px #1d10200a,0 16px 34px -28px #2a102a66}
+.cards .card,.todo{background:linear-gradient(180deg,#fff 0%,#fbf8fc 100%);box-shadow:inset 0 1px 0 #fff,0 1px 2px #1d10200d,0 14px 28px -22px #2a102a66}
+.cards .card{border-radius:14px;border-top:1px solid #e7e1ea;background:linear-gradient(currentColor,currentColor) 0 0/100% 4px no-repeat,linear-gradient(180deg,#fff 0%,#fbf8fc 100%)}
+.personal~.cards .card{border-top:1px solid #e7e1ea;background:linear-gradient(90deg,#b07a2c,#e2b866 50%,#b07a2c) 0 0/100% 4px no-repeat,linear-gradient(180deg,#fff 0%,#fbf8fc 100%)}
+.cards .card:hover{box-shadow:inset 0 1px 0 #fff,0 2px 4px #1d10201a,0 18px 32px -20px #2a102a80}
+.todo{padding:14px 18px 16px}
+.badge,.tag{box-shadow:inset 0 1px 0 #ffffffb3,0 1px 1px #1d10200d;border:1px solid #1d102014}
+.hero{background:linear-gradient(180deg,#ffffff1c 0%,#ffffff08 40%,transparent 62%),radial-gradient(ellipse at 84% 0%,#b23c4e,transparent 61%),linear-gradient(110deg,#311425,#72142e);box-shadow:inset 0 1px 0 #ffffff2e,0 20px 40px -28px #4a0d24b3}
+header{background:linear-gradient(180deg,#34253c 0%,#261c2c 55%,#1f1724 100%);border-bottom:2px solid #a71932;border-image:linear-gradient(90deg,#7d0f24,#d9a441 50%,#7d0f24) 1;box-shadow:0 10px 26px -22px #000}
+.top nav a.selected{background:linear-gradient(180deg,#ffffff36,#ffffff14);box-shadow:inset 0 1px 0 #ffffff47,0 2px 8px #00000038}
+.logout{background:linear-gradient(180deg,#ffffff1f,#ffffff0a);box-shadow:inset 0 1px 0 #ffffff26}
+.logout:hover{filter:none;background:linear-gradient(180deg,#ffffff2e,#ffffff14)}
+.quick-filter{background:linear-gradient(180deg,#fff,#f8f2f5);box-shadow:inset 0 1px 0 #fff,0 1px 2px #1d10200f}
+.quick-filter:hover,.quick-filter.is-active{background:linear-gradient(180deg,#fdf1f4,#f6dfe6)}
+.table-wrap thead th{background:linear-gradient(180deg,#f8f5f9,#efe9f2);color:#3a2a3d}
+@media(min-width:701px){.table-wrap :is(th,td):first-child{padding-left:18px}.table-wrap :is(th,td):last-child{padding-right:18px}}
+@media(max-width:560px){.panel.personal{padding:18px 16px 20px}.panel.personal>h2{font-size:17px}.panel.personal .myRow{padding:12px 14px 14px}.panel.personal .myRow .row-actions>*{flex:1 1 100%}.todo{padding:12px 14px 14px}}
+table.cards-on-mobile td>:is(.badge,.tag){justify-self:start}
+@media print{.primary,button,.button{box-shadow:none!important;text-shadow:none}.primary::after{display:none}header{box-shadow:none}}
