@@ -78,7 +78,7 @@ export function applyAction({form, previous, user, people, catalog, id, timestam
 
 // Keep this whitelist in sync with rules-cong-viec.txt.
 export function publish(task) {
-  return {id:task.id,title:task.title,owner:task.ownerLabel,partners:task.partnerLabels,assigned:task.assigned,
+  return {id:task.id,title:task.title,ownerId:task.owner,partnerIds:task.partners,received:task.received,product:task.product,minutes:task.minutes,quantity:task.quantity,outputIssued:task.output?.issued||'',owner:task.ownerLabel,partners:task.partnerLabels,assigned:task.assigned,
     deadline:task.deadline,phase:task.phase,finished:task.finished,progress:progressOf(task),outputNumber:task.output?.number || '',outputTitle:task.output?.title || ''};
 }
 export function status(task,date) {

@@ -1,10 +1,12 @@
+import {eyes,changeForm,recovery,avatar,compress,profilePage,personalPage,personalFile,esc} from './personal.mjs?v=11';
+let info={},skip=false,dirty=false;
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import {EmailAuthProvider,reauthenticateWithCredential,updatePassword,getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+import {getFirestore,collection,doc,setDoc,getDoc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import {config} from './firebase-config.mjs?v=10';
 import {render} from './view.mjs?v=9';
-import {animateArtwork} from './motion.mjs?v=9';
-import {applyAction,publish,filterTasks,publicView,manages,today} from './model.mjs';
+import {animateArtwork} from './motion.mjs?v=11';
+import {applyAction,publish,filterTasks,publicView,manages,today} from './model.mjs?v=11';
 import {completion,boardPeriod,withinBoardPeriod,progressOf} from './workflow.mjs';
 
 const area=document.querySelector('#cloud-app');
@@ -19,7 +21,7 @@ const route=()=>new URL(location.hash.slice(1) || '/','https://cong-viec.invalid
 const visit=path=>{ if(location.hash==='#'+path) draw(); else location.hash=path; };
 const countStatuses=rows=>rows.reduce((out,t)=>(out[t.alert]=(out[t.alert] || 0)+1,out),Object.create(null));
 function visibleUpdate() {
-  const active=document.activeElement;
+  if(dirty)return;const active=document.activeElement;
   if (!active?.matches('input,textarea,select') && !area.querySelector('#preview button,details[open] form')) draw();
 }
 function listen(group,handler) {
@@ -33,14 +35,18 @@ onAuthStateChanged(auth,async user=>{
   const ticket=++previousAuth;
   subscriptions.forEach(stop=>stop());
   subscriptions=[];
-  profile=null;pending=null;board=[];draw();
+  info={};skip=false;profile=null;pending=null;board=[];draw();
   tasks=[];
   people=[];events=[];
   if (user) {
     try {
       const record=await getDoc(ref('people',user.uid));
       if (ticket!==previousAuth) return;
-      if (record.data()?.active===true) profile={...record.data(),name:user.uid};
+      if(record.data()?.active===true){
+        const own=await getDoc(doc(db,'tdcv_hoso',user.uid));
+        if(ticket!==previousAuth)return;
+        info=own.data()||{};profile={...record.data(),name:user.uid};
+      }
       if (!profile) banner='Tài khoản đã đăng nhập nhưng chưa được cấp quyền cho kho công việc.';
       subscriptions.push(onSnapshot(ref('people',user.uid),snap=>{
         const p=snap.data();
@@ -62,6 +68,7 @@ onAuthStateChanged(auth,async user=>{
   else draw();
 });
 function draw() {
+  dirty=false;
   const url=route(), date=today(), managed=manages(profile);
   const common={user:profile,managed,admin:managed,canAssign:managed && ['leader','admin'].includes(profile.role),canIntake:managed && ['clerk','admin'].includes(profile.role),
     role:({admin:'Quản trị',leader:'Trưởng ban',clerk:'Văn thư',staff:'Cán bộ',deputy:'Phó Trưởng ban'})[profile?.role] || '',users:people,catalog,query:url.searchParams,today:date,error:banner};
@@ -94,11 +101,34 @@ function draw() {
     area.querySelector('main').prepend(note);
   }
   if(!profile)area.querySelector('a[href="#/cong-khai"]')?.remove();
-  if(profile){
-    const menu=document.createElement('details');menu.className='panel';
-    menu.innerHTML='<summary style="cursor:pointer;padding:12px">Đổi mật khẩu của tôi</summary><form class="identity" method="post" action="/password"><label>Mật khẩu hiện tại<input type="password" name="current" autocomplete="current-password" required></label><label>Mật khẩu mới<input type="password" name="next" minlength="10" autocomplete="new-password" required></label><label>Nhập lại mật khẩu mới<input type="password" name="repeat" autocomplete="new-password" required></label><button class="primary">Lưu mật khẩu</button></form>';
-    area.querySelector('main')?.append(menu);
+  const main=area.querySelector('main');
+  if(!profile)area.querySelector('form[action="/login"]')?.insertAdjacentHTML('afterend',recovery);
+  else {
+    const nav=area.querySelector('nav[aria-label="Điều hướng"]');
+    const special=['/mine','/profile'].includes(url.pathname);
+    if(special)nav.querySelectorAll('a').forEach(a=>{a.classList.remove('selected');a.removeAttribute('aria-current')});
+    for(const [path,label] of [['/mine','Việc của tôi'],['/profile','Hồ sơ']])
+      nav.insertAdjacentHTML('beforeend','<a href="#'+path+'" '+(url.pathname===path?'class="selected" aria-current="page"':'')+'>'+(path==='/profile'?avatar(profile,info.photo):'')+label+'</a>');
+    const note=banner?'<p role="status">'+esc(banner)+'</p>':'';
+    if(!info.changed&&!skip){
+      main.innerHTML='<div class="firstPass">'+note+changeForm(true)+'<button id="later">Để sau trong phiên này</button></div>';
+      main.querySelector('#later').onclick=()=>{skip=true;draw()};
+    }else if(url.pathname==='/profile')main.innerHTML=note+profilePage(profile,info,auth.currentUser.email);
+    else if(url.pathname==='/mine'){
+      main.innerHTML=personalPage(board,profile,url.searchParams,date);
+      const form=main.querySelector('form'),sync=()=>{
+        const custom=form.elements.period.value==='custom';
+        for(const el of form.querySelectorAll('[data-standard],[data-custom]')){
+          el.hidden=el.hasAttribute('data-standard')===custom;
+          const input=el.querySelector('input');input.disabled=el.hidden;input.required=!el.hidden;
+        }
+        form.elements.to.min=form.elements.from.value;
+      };
+      form.oninput=sync;sync();
+      main.querySelectorAll('[data-export]').forEach(btn=>btn.onclick=()=>personalFile(btn.dataset.export,board,profile,url.searchParams,date).catch(e=>notify(e.message)));
+    }
   }
+  eyes(area);
   destroyMotion=animateArtwork(area);
 }
 function notify(message) {
@@ -107,6 +137,7 @@ function notify(message) {
   const form=area.querySelector('form:focus-within') || area.querySelector('main form');
   (form || area.querySelector('main')).prepend(node);
 }
+area.addEventListener('input',()=>{dirty=true});
 async function save(form) {
   if (!manages(profile)) throw new Error('Tài khoản chưa được cấp quyền thao tác.');
   const id=String(form.get('id') || ('CV-'+crypto.randomUUID().split('-')[0].toUpperCase()));
@@ -143,11 +174,31 @@ area.addEventListener('submit',async event=>{
   if (button) button.disabled=true;
   try {
     banner='';
+    if(target==='/recover'){
+      const name=String(fields.get('login')).trim().toLowerCase(),out=event.target.querySelector('output');
+      if(!name)throw Error('Nhập tài khoản cần hỗ trợ.');
+      if(button?.value==='help'){
+        out.innerHTML='Hãy gửi thư tới <b>ltminh69@gmail.com</b> nếu ứng dụng thư không mở. Quản trị sẽ xác minh danh tính. Không gửi mật khẩu.';
+        location.href='mailto:ltminh69@gmail.com?subject='+encodeURIComponent('Hỗ trợ đăng nhập Theo dõi công việc')+'&body='+encodeURIComponent('Nhờ quản trị hỗ trợ tài khoản '+name+'. Họ tên và cách liên hệ: ');
+      }else{
+        if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(name)||name.endsWith('.local')){out.textContent='Tên nội bộ không nhận được thư. Hãy chọn Soạn email báo quản trị.';return}
+        try{await sendPasswordResetEmail(auth,name);out.textContent='Nếu email đã đăng ký, hãy kiểm tra hộp thư và thư rác.'}catch{out.textContent='Chưa gửi được yêu cầu. Thử lại sau hoặc báo quản trị.'}
+      }return;
+    }
+    if(target==='/profile'&&profile){
+      const uid=profile.name,file=fields.get('photo'),patch={phone:fields.get('phone').trim(),contact:fields.get('contact').trim()};
+      if(button?.value==='remove')patch.photo='';
+      else if(file?.size)patch.photo=await compress(file);
+      await setDoc(doc(db,'tdcv_hoso',uid),patch,{merge:true});
+      if(profile?.name===uid){Object.assign(info,patch);banner='Đã lưu hồ sơ cá nhân.';draw()}return;
+    }
     if(target==='/password'){
       const u=auth.currentUser,next=String(fields.get('next'));
       if(!u||!profile||next.length<10||next!==fields.get('repeat')||next===fields.get('current'))throw Error('Chọn mật khẩu mới từ 10 ký tự và nhập lại chính xác.');
       await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,String(fields.get('current'))));
-      await updatePassword(u,next);await signOut(auth);banner='Đã đổi mật khẩu. Vui lòng đăng nhập lại.';visit('/login');return;
+      await updatePassword(u,next);
+      try{await setDoc(doc(db,'tdcv_hoso',u.uid),{changed:true},{merge:true})}catch{await signOut(auth);banner='Mật khẩu đã đổi. Chưa lưu được trạng thái lần đầu. Hãy đăng nhập bằng mật khẩu mới.';visit('/login');return}
+      await signOut(auth);banner='Đã đổi mật khẩu. Vui lòng đăng nhập lại.';visit('/login');return;
     }
     if (target==='/login') {
       const login=String(fields.get('name')).trim().toLowerCase();

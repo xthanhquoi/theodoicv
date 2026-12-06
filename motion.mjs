@@ -33,38 +33,31 @@ export function animateArtwork(root) {
     const source=document.createElement('canvas');
     source.width=art.naturalWidth;source.height=art.naturalHeight;
     source.getContext('2d').drawImage(art,0,0);
-    const columns=Math.min(30,Math.max(12,Math.ceil(width/28))), rows=Math.min(30,Math.max(8,Math.ceil(height/28)));
-    const w=width/columns, h=height/rows;
-    const centerX=width/2,centerY=height/2,radius=Math.hypot(centerX,centerY);
-    const pieces=Array.from({length:columns*rows},(_,i)=>{
-      const x=i%columns*w, y=Math.floor(i/columns)*h;
-      const dx=x+w/2-centerX,dy=y+h/2-centerY;
-      const distance=Math.hypot(dx,dy);
-      return {dx,dy,sx:(x-offsetX)/scale,sy:(y-offsetY)/scale,delay:.15*distance/radius};
-    });
-    const start=performance.now();
-    function draw(time) {
-      const wave=vortexStrength(time-start);
-      if (!wave) {
-        panel.classList.remove('art-in-motion');
-        frame=requestAnimationFrame(draw);
-        return;
-      }
-      context.clearRect(0,0,width,height);
-      for (const p of pieces) {
-        const spread=Math.max(0,(wave-p.delay)/(1-p.delay));
-        const angle=spread*(Math.PI*2-p.delay*3);
-        const pull=1-.53*spread;
-        const cx=centerX+(p.dx*Math.cos(angle)-p.dy*Math.sin(angle))*pull;
-        const cy=centerY+(p.dx*Math.sin(angle)+p.dy*Math.cos(angle))*pull;
-        context.globalAlpha=(1-spread)**1.35;
-        const shrink=1-.42*spread;
-        context.drawImage(source,p.sx,p.sy,(w+.8)/scale,(h+.8)/scale,
-          cx-w*shrink/2,cy-h*shrink/2,(w+.8)*shrink,(h+.8)*shrink);
-      }
-      context.globalAlpha=1;
-      panel.classList.add('art-in-motion');
+    const step=Math.max(3,Math.ceil(Math.max(width,height)/98));
+    const pieces=[];
+    for(let y=0;y<height;y+=step)for(let x=0;x<width;x+=step){
+      const seed=Math.sin(x*12.9898+y*78.233)*43758.5453;
+      const n=seed-Math.floor(seed),a=n*Math.PI*2;
+      pieces.push({x,y,sx:(x-offsetX)/scale,sy:(y-offsetY)/scale,
+        vx:Math.cos(a)*width*.24,vy:Math.sin(a)*height*.27-height*.08,delay:.36*n});
+    }
+    const start=performance.now();let last=-100;
+    function draw(time){
       frame=requestAnimationFrame(draw);
+      if(time-last<31)return;last=time;
+      const elapsed=(time-start)%7000,t=Math.max(0,(elapsed-1100)/5900);
+      const wave=vortexStrength(elapsed),turn=t*t*(3-2*t);
+      canvas.style.transform='perspective(900px) rotateY('+(360*turn)+'deg)';
+      if(!t){panel.classList.remove('art-in-motion');return}
+      context.clearRect(0,0,width,height);
+      context.globalAlpha=1;
+      if(wave<.04)context.drawImage(source,offsetX,offsetY,source.width*scale,source.height*scale);
+      else for(const p of pieces){
+        const k=Math.max(0,(wave-p.delay)/(1-p.delay)),size=(step+.45)*(1-.88*k);
+        context.globalAlpha=(1-k)**1.15;
+        context.drawImage(source,p.sx,p.sy,step/scale,step/scale,p.x+p.vx*k,p.y+p.vy*k,size,size);
+      }
+      panel.classList.add('art-in-motion');
     }
     frame=requestAnimationFrame(draw);
   }
