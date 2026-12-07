@@ -1,8 +1,10 @@
-// Hiệu ứng tranh minh họa (v15.3, 07/12/2026): chu kỳ 7 giây – đứng yên 1,1 giây, xoay một vòng quanh trục đứng
+// Hiệu ứng tranh minh họa (v15.3–15.4, 07/12/2026): chu kỳ 7 giây – đứng yên 1,1 giây, xoay một vòng quanh trục đứng
 // có phối cảnh, vỡ thành hạt rồi tan biến, ghép lại, lặp liên tục. Ảnh gốc luôn là trạng thái nghỉ.
 // Phép xoay được vẽ thẳng trên canvas (không dùng CSS 3D) nên trên mọi trình duyệt (Safari iPhone, Chrome Android,
 // máy tính) tranh đều xoay tại chỗ như nhau; đổi cỡ khung nhìn mà tranh không đổi cỡ (thanh địa chỉ iPhone ẩn/hiện
 // khi cuộn, bàn phím bật lên) thì hiệu ứng chạy tiếp, không khởi động lại.
+// v15.4: canvas không mang CSS filter (Safari iPhone có thể không vẽ lại canvas đang có filter): bóng đổ của tranh vẽ ngay
+// trên canvas – mỗi nhịp vẽ vào canvas đệm rồi chép sang canvas hiện kèm bóng (shadowBlur) theo đúng bóng của ảnh gốc.
 export function vortexStrength(elapsed) {
   const position=elapsed%7000;
   return position<1100 ? 0 : Math.sin((position-1100)/5900*Math.PI)**2;
@@ -14,6 +16,15 @@ const MO_RONG=1+2*VIEN;
 
 const coDo=img=>img.offsetWidth+'x'+img.offsetHeight;
 
+// "drop-shadow(rgba(33, 5, 17, 0.333) 0px 14px 18px)" (màu đứng trước hoặc sau) → bóng tính theo điểm ảnh của canvas
+function bocBong(f, ratio) {
+  const m=/drop-shadow\(((?:[^()]|\([^()]*\))*)\)/i.exec(f || '');
+  if (!m) return null;
+  const mau=(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/i.exec(m[1]) || [''])[0];
+  const so=(m[1].replace(mau,'').match(/-?[\d.]+px/g) || []).map(parseFloat);
+  if (!mau || so.length<2) return null;
+  return { mau, x:so[0]*ratio, y:so[1]*ratio, mo:(so[2] || 0)*ratio };
+}
 // Chuẩn bị canvas cho một tranh (ô bố cục giữ đúng cỡ tranh, phần vẽ phủ rộng hơn quanh tâm tranh).
 // Trả về null khi tranh chưa nạp xong hoặc chưa hiện.
 function chuanBi(img, canvas) {
@@ -27,9 +38,12 @@ function chuanBi(img, canvas) {
   canvas.width=Math.round(W*ratio); canvas.height=Math.round(H*ratio);
   canvas.style.width=w+'px'; canvas.style.height=h+'px';
   canvas.style.transform='scale('+MO_RONG+')';
-  // bóng đổ của tranh: thu lại theo tỷ lệ phóng để bóng của canvas bằng bóng của ảnh gốc
-  const bong=getComputedStyle(img).filter;
-  canvas.style.filter=bong && bong!=='none' ? bong.replace(/(-?[\d.]+)px/g,(m,v)=>(v/MO_RONG).toFixed(2)+'px') : 'none';
+  // không để CSS filter trên canvas; bóng đổ vẽ trên canvas (veKhung) theo bóng CSS của ảnh gốc
+  const bong=bocBong(getComputedStyle(img).filter, ratio);
+  canvas.style.filter='none'; canvas.style.objectFit='fill';
+  const dem=document.createElement('canvas'); dem.width=canvas.width; dem.height=canvas.height;
+  const dctx=dem.getContext('2d');
+  if (!dctx) return null;
   const nw=img.naturalWidth, nh=img.naturalHeight, scale=Math.min(w/nw,h/nh);
   const iw=nw*scale, ih=nh*scale, ox=(W-iw)/2, oy=(H-ih)/2;
   const source=document.createElement('canvas');
@@ -51,12 +65,12 @@ function chuanBi(img, canvas) {
     const n=seed-Math.floor(seed), a=n*Math.PI*2;
     pieces.push({x:ox+x, y:oy+y, sx, sy, vx:Math.cos(a)*w*.24, vy:Math.sin(a)*h*.27-h*.08, delay:.36*n});
   }
-  return { ctx, ratio, w, h, W, H, scale, iw, ih, ox, oy, source, step, ss, pieces, co: w+'x'+h };
+  return { ctx, dem, dctx, bong, ratio, w, h, W, H, scale, iw, ih, ox, oy, source, step, ss, pieces, co: w+'x'+h };
 }
 
 // Vẽ một khung của hiệu ứng tại thời điểm elapsed (ms trong chu kỳ 7 giây).
 function veKhung(s, elapsed) {
-  const { ctx, ratio, W, H, source, iw, ih, ox, oy, step, ss, pieces }=s;
+  const { dctx:ctx, ratio, W, H, source, iw, ih, ox, oy, step, ss, pieces }=s;
   const t=Math.max(0,(elapsed-1100)/5900), turn=t*t*(3-2*t), wave=vortexStrength(elapsed);
   const goc=turn*Math.PI*2, c=Math.cos(goc), sn=Math.sin(goc), cx=W/2, cy=H/2;
   const k=u=>PHOI_CANH/(PHOI_CANH+u*sn);   // hệ số phối cảnh của đường dọc cách trục u (px)
@@ -91,6 +105,13 @@ function veKhung(s, elapsed) {
     }
     ctx.globalAlpha=1;
   }
+  // chép khung vừa vẽ sang canvas đang hiện, kèm bóng đổ
+  const hien=s.ctx, b=s.bong;
+  hien.setTransform(1,0,0,1,0,0);
+  hien.clearRect(0,0,hien.canvas.width,hien.canvas.height);
+  if (b) { hien.shadowColor=b.mau; hien.shadowOffsetX=b.x; hien.shadowOffsetY=b.y; hien.shadowBlur=b.mo; }
+  hien.drawImage(s.dem,0,0);
+  if (b) { hien.shadowColor='rgba(0,0,0,0)'; hien.shadowOffsetX=0; hien.shadowOffsetY=0; hien.shadowBlur=0; }
 }
 
 // Tranh màn đăng nhập (ảnh .signin-art + canvas .art-pieces trong .signin-brand) và nút Tạm dừng chuyển động.

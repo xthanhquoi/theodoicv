@@ -1,6 +1,6 @@
-import { boardPeriod, completion, progressOf, isOpen } from './workflow.mjs?v=15.3';
-import { status } from './model.mjs?v=15.3';
-import { icon, art } from './icons.mjs?v=15.3';
+import { boardPeriod, completion, progressOf, isOpen } from './workflow.mjs?v=15.4';
+import { status } from './model.mjs?v=15.4';
+import { icon, art } from './icons.mjs?v=15.4';
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
 const date = v => v ? v.split('-').reverse().join('/') : '—';
 const opts = (map, value) => Object.entries(map).map(([k, v]) => '<option value="' + k + '" ' + (k === value ? 'selected' : '') + '>' + v + '</option>').join('');
@@ -98,7 +98,7 @@ export function personalPage(board, p, q, today) {
     '<section class="panel personal"><h2>' + icon('file') + ' Báo cáo cá nhân theo kỳ · ' + (kind === 'all' ? 'toàn bộ thời gian' : esc(date(from)) + ' – ' + esc(date(to))) + '</h2><form method="get" action="/mine" class="identity"><label>Kỳ báo cáo<select name="period">' + opts(period, kind) + '</select></label><label data-standard>Ngày trong kỳ<input name="date" type="date" value="' + esc(day) + '"></label><label data-custom>Từ ngày<input name="from" type="date" value="' + esc(from) + '"></label><label data-custom>Đến ngày<input name="to" type="date" value="' + esc(to) + '"></label><label>Mốc thống kê<select name="by">' + opts({ assigned: 'Ngày giao', deadline: 'Hạn xử lý', finished: 'Ngày hoàn thành' }, by) + '</select></label><label>Vai trò<select name="role">' + opts({ all: 'Tất cả', lead: 'Chủ trì', partner: 'Phối hợp' }, role) + '</select></label><label>Trạng thái<select name="state">' + opts({ all: 'Tất cả', open: 'Chưa xong', review: 'Chờ duyệt', returned: 'Trả bổ sung', done: 'Hoàn thành', late: 'Quá hạn' }, q.get('state') || 'all') + '</select></label><button class="primary">Tổng hợp</button></form><div class="actions"><button data-export="docx">' + icon('download') + 'Xuất Word</button><button data-export="xlsx">' + icon('download') + 'Xuất Excel</button></div><small>Tệp xuất theo kết quả đang hiển thị. Nhấn Tổng hợp sau khi đổi bộ lọc.</small></section><div class="cards">' + metrics.map(([k, n]) => '<div class="card"><strong>' + n + '</strong><span>' + k + '</span></div>').join('') + '</div><section class="panel personal"><h2>Kết quả theo hạn giao</h2><p>' + ['Vượt tiến độ', 'Hoàn thành đúng hạn', 'Trễ hạn'].map(k => k + ' · ' + done.filter(t => t.alert === k).length).join(' &nbsp; / &nbsp; ') + '</p>' + rows.map(card).join('') + (rows.length ? '' : '<p>Không có nhiệm vụ phù hợp trong kỳ này.</p>') + '</section>';
 }
 export async function personalFile(ext, board, p, q, today) {
-  const { office, types } = await import('./office.mjs?v=15.3');
+  const { office, types } = await import('./office.mjs?v=15.4');
   const { rows, by, from, to, role } = personalRows(board, p, q, today);
   const filters = new URLSearchParams({ by, from: from || '', to: to || '', person: p.label, q: ({ lead: 'Chủ trì', partner: 'Phối hợp', all: 'Mọi vai trò' })[role], status: ({ open: 'Chưa xong', done: 'Hoàn thành', late: 'Quá hạn', review: 'Chờ duyệt', returned: 'Trả bổ sung' })[q.get('state')] || '' });
   const bytes = await office(ext, rows.map(t => ({ ...t, title: '[' + t.part + '] ' + t.title })), filters, [], today);

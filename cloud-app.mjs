@@ -1,16 +1,16 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, inMemoryPersistence, setPersistence, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import { config } from './firebase-config.mjs?v=15.3';
-import { render } from './view.mjs?v=15.3';
-import { animateArtwork, animateIllustrations } from './motion.mjs?v=15.3';
-import { applyAction, publish, filterTasks, publicView, manages, today, status } from './model.mjs?v=15.3';
-import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc } from './workflow.mjs?v=15.3';
-import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=15.3';
-import { audit } from './ra-soat.mjs?v=15.3';
+import { config } from './firebase-config.mjs?v=15.4';
+import { render } from './view.mjs?v=15.4';
+import { animateArtwork, animateIllustrations } from './motion.mjs?v=15.4';
+import { applyAction, publish, filterTasks, publicView, manages, today, status } from './model.mjs?v=15.4';
+import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc } from './workflow.mjs?v=15.4';
+import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=15.4';
+import { audit } from './ra-soat.mjs?v=15.4';
 
 const area = document.querySelector('#cloud-app');
-const catalog = await fetch('./catalog.json?v=15.3').then(r => r.json());
+const catalog = await fetch('./catalog.json?v=15.4').then(r => r.json());
 const app = initializeApp(config, 'theo-doi-cong-viec');
 const auth = getAuth(app), db = getFirestore(app);
 const paths = { people: 'tdcv_nguoi', tasks: 'tdcv_nhiemvu', board: 'tdcv_bangphancong', log: 'tdcv_nhatky', hoso: 'tdcv_hoso' };
@@ -254,6 +254,26 @@ function notify(message, ok = false) {
   node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 area.addEventListener('input', () => { dirty = true; });
+// Tự nhận bản mới (v15.4): điện thoại hoặc ứng dụng ngoài màn hình chính còn giữ bản cũ trong bộ nhớ đệm → mỗi lần mở lại trang,
+// so phiên bản đang chạy (tham số ?v= của tệp này) với phien-ban.json trên máy chủ; khác thì tải bản mới (mỗi phiên bản một lần).
+const PHIEN_BAN = new URL(import.meta.url).searchParams.get('v') || '';
+let lanKiemPhienBan = 0;
+async function kiemPhienBan() {
+  if (!PHIEN_BAN || Date.now() - lanKiemPhienBan < 60000) return;
+  lanKiemPhienBan = Date.now();
+  try {
+    const r = await fetch('./phien-ban.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const moi = String((await r.json()).v || '');
+    if (!moi || moi === PHIEN_BAN || sessionStorage.getItem('tdcv-nap-phien-ban') === moi) return;
+    if (dirty) { notify('Đã có phiên bản ' + moi + ' của web. Lưu xong nội dung đang nhập rồi tải lại trang để dùng bản mới.', true); return; }
+    sessionStorage.setItem('tdcv-nap-phien-ban', moi);
+    location.replace(location.pathname + '?v=' + encodeURIComponent(moi) + location.hash);
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) kiemPhienBan(); });
+addEventListener('pageshow', e => { if (e.persisted) kiemPhienBan(); });
+kiemPhienBan();
 
 async function save(form) {
   if (!profile) throw new Error('Phiên đăng nhập đã hết. Hãy đăng nhập lại.');
@@ -287,7 +307,7 @@ function csv(q) {
 }
 async function exportOffice(ext, q) {
   if (!manages(profile)) return;
-  const { office, types } = await import('./office.mjs?v=15.3');
+  const { office, types } = await import('./office.mjs?v=15.4');
   download(await office(ext, selectedRows(q), q, people, today()), types[ext], 'bao-cao-' + today() + '.' + ext);
 }
 async function resync() {

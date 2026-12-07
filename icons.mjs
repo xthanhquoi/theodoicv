@@ -33,5 +33,5 @@ const paths = {
 };
 export const icon = name => name && paths[name] ? `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>` : '';
 // Tranh minh hoa 3D (ChatGPT, 06/12/2026), WebP 480 px nen trong suot. Duong dan tuong doi "./" chay ca o trang con GitHub Pages.
-export const art = (name, cls, lazy) => `<img class="${cls}" src="./${name}.webp?v=15.3" alt="" width="480" height="480" decoding="async"${lazy ? ' loading="lazy"' : ''}>`;
+export const art = (name, cls, lazy) => `<img class="${cls}" src="./${name}.webp?v=15.4" alt="" width="480" height="480" decoding="async"${lazy ? ' loading="lazy"' : ''}>`;
 export const sticker = (name, color = 'wine') => `<span class="sticker sticker-${color}" aria-hidden="true"><span class="sticker-back"></span><span class="sticker-front">${icon(name)}</span><span class="sticker-spark">${icon('spark')}</span></span>`;

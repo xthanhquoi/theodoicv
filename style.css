@@ -360,3 +360,6 @@ table.cards-on-mobile td>:is(.badge,.tag){justify-self:start}
 .sp-dinh-muc{margin:0;font-size:13px;line-height:1.45;color:#5c4f63}
 .sp-dinh-muc.canh-bao{color:#a3243c;font-weight:600}
 @media(max-width:560px){.sp-goi-y li{grid-template-columns:minmax(0,1fr) auto}.sp-goi-y li span{grid-column:1/-1}.sp-goi-y li small{grid-row:1;grid-column:2}}
+/* v15.4: dong phien ban duoi khung dang nhap (de kiem tra dien thoai da nhan ban moi) */
+.login-ver{margin:14px 0 0;font-size:12px;color:#8a7f8e;text-align:center;letter-spacing:.02em}
+.signin-body{align-content:center}@media(max-width:660px){.signin-body{align-content:start}}
