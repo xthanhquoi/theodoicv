@@ -363,3 +363,7 @@ table.cards-on-mobile td>:is(.badge,.tag){justify-self:start}
 /* v15.4: dong phien ban duoi khung dang nhap (de kiem tra dien thoai da nhan ban moi) */
 .login-ver{margin:14px 0 0;font-size:12px;color:#8a7f8e;text-align:center;letter-spacing:.02em}
 .signin-body{align-content:center}@media(max-width:660px){.signin-body{align-content:start}}
+/* v15.5: o tim san pham co bieu tuong kinh lup; cham vao o la hien ca danh muc */
+.sp-chon label small{font-weight:400;color:#6b5f70}
+.sp-chon input[type=search]{-webkit-appearance:none;appearance:none}
+.sp-goi-y{max-height:min(300px,42vh)}

@@ -82,12 +82,19 @@ export function goiYSanPham(text, products, max = 8) {
 }
 // Dòng định mức dưới ô sản phẩm.
 export function dinhMuc(p, quantity) {
-  if (!p) return 'Chưa gắn sản phẩm: không tính định mức thời gian.';
+  if (!p) return 'Chưa gắn sản phẩm (có thể để trống). Chạm vào ô để xem danh mục 342, gõ để tìm.';
   const q = Math.max(1, Math.floor(Number(quantity) || 1)), tong = p.minutes * q;
   return 'Định mức theo danh mục: tối đa ' + gio(p.minutes) + '/sản phẩm' + (q > 1 ? ' · ' + q + ' sản phẩm: tối đa ' + gio(tong) : '') +
     (tong >= 480 ? ' (khoảng ' + Math.ceil(tong / 480) + ' ngày làm việc)' : '') + '.';
 }
-export const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// Báo hoàn thành (v15.5): ô "Sản phẩm" của người chủ trì nhận chữ (số, tên văn bản) hoặc liên kết, có thể để trống (Văn thư điền số
+// văn bản khi duyệt). Liên kết lưu ở submission.url; chữ lưu cuối phần tóm tắt sau "Sản phẩm: " (quy tắc Firestore không đổi).
+export const SP_DAU = 'Sản phẩm: ';
+export function tachSanPham(note) {
+  const s = String(note ?? ''), i = s.lastIndexOf(SP_DAU);
+  if (i < 0 || (i > 0 && s[i - 1] !== '\n')) return [s, ''];
+  return [s.slice(0, i).replace(/\n$/, ''), s.slice(i + SP_DAU.length)];
+}export const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 export function milestone(task, kind) {
   if (kind === 'assigned') return task.assigned;
   if (kind === 'deadline') return task.deadline;

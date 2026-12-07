@@ -1,4 +1,4 @@
-import { completion, phases, isOpen, isPending, matchProduct, proposedDeadline, milestone, progressOf, timSanPham } from './workflow.mjs?v=15.4';
+import { completion, phases, isOpen, isPending, matchProduct, proposedDeadline, milestone, progressOf, timSanPham, SP_DAU } from './workflow.mjs?v=15.5';
 
 export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 const must = (condition, message) => { if (!condition) throw new Error(message); };
@@ -93,10 +93,14 @@ export function applyAction({ form, previous, user, people, catalog, id, timesta
     detail = task.progress + '%' + (note ? ' · ' + note : '');
   } else if (action === 'submit') {
     must(allowed.submit, 'Chỉ người chủ trì báo hoàn thành việc đang thực hiện.');
-    const at = day(form, 'submittedAt') || calendarDay, note = read(form, 'submitNote', 2000), url = read(form, 'submitUrl', 1000);
+    // Ô "Sản phẩm" nhận chữ (số, tên văn bản) hoặc liên kết, có thể để trống để Văn thư điền số văn bản khi duyệt
+    const at = day(form, 'submittedAt') || calendarDay, tomTat = read(form, 'submitNote', 2000), sanPham = read(form, 'submitUrl', 1000);
     must(at >= previous.assigned && at <= calendarDay, 'Ngày hoàn thành phải từ ngày giao đến hôm nay.');
-    must(httpUrl(url), 'Liên kết sản phẩm phải bắt đầu bằng http:// hoặc https://');
-    must(note || url, 'Ghi tóm tắt kết quả hoặc gắn liên kết sản phẩm.');
+    const laLienKet = !!sanPham && httpUrl(sanPham);
+    const url = laLienKet ? sanPham : '';
+    const note = laLienKet || !sanPham ? tomTat : (tomTat ? tomTat + '\n' : '') + SP_DAU + sanPham;
+    must(note.length <= 2000, 'Tóm tắt và sản phẩm dài quá 2.000 ký tự, hãy rút gọn.');
+    must(note || url, 'Ghi tóm tắt kết quả hoặc sản phẩm.');
     task = { ...previous, phase: 'submitted', submission: { at, note, url, by: actor } };
     event = 'Chủ trì báo hoàn thành';
     detail = [note, url].filter(Boolean).join(' · ');
