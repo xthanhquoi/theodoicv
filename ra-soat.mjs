@@ -1,6 +1,6 @@
 // Ra soat co so du lieu ngay tren trinh duyet cua quan tri: doi chieu ho so noi bo, Bang phan cong, tai khoan.
-import { publish, status } from './model.mjs?v=15.5';
-import { isOpen, isPending, normalize, addDays } from './workflow.mjs?v=15.5';
+import { publish, status } from './model.mjs?v=15.6';
+import { isOpen, isPending, normalize, addDays, quanTriChung } from './workflow.mjs?v=15.6';
 
 const PUBLISHED = ['assigned', 'active', 'returned', 'submitted', 'done'];
 function sortKeys(v) {
@@ -69,7 +69,8 @@ export function audit({ tasks, board, people, hoso, today }) {
   const active = people.filter(p => p.active);
   const admins = active.filter(p => p.role === 'admin');
   const leaders = active.filter(p => ['leader'].includes(p.role));
-  const clerks = active.filter(p => ['clerk'].includes(p.role));
+  // Văn thư: tài khoản Văn thư, hoặc người cụ thể kiêm Quản trị (vd. Văn thư kiêm Quản trị) – Quản trị làm được việc của Văn thư.
+  const clerks = active.filter(p => p.role === 'clerk' || (p.role === 'admin' && !quanTriChung(p)));
   if (admins.length < 1) add('red', 'Không còn tài khoản quản trị đang hoạt động', 'Cấp lại quyền quản trị trong Firebase Console › tdcv_nguoi.');
   if (admins.length === 1) add('blue', 'Chỉ có 1 tài khoản quản trị', 'Nên có thêm 1 tài khoản quản trị dự phòng do lãnh đạo Ban giữ.');
   if (!leaders.length) add('amber', 'Chưa có tài khoản Trưởng ban đang hoạt động', 'Quản trị vẫn phân công được, nhưng nên cấp quyền Trưởng ban.');
@@ -79,7 +80,7 @@ export function audit({ tasks, board, people, hoso, today }) {
   const sameName = [...labels.values()].filter(v => v.length > 1).flat();
   if (sameName.length) add('amber', 'Có ' + sameName.length + ' tài khoản trùng họ tên', 'Thêm chức danh để phân biệt khi phân công.');
   if (hoso) {
-    const staff = active.filter(p => p.role !== 'admin');
+    const staff = active.filter(p => !quanTriChung(p));
     const never = staff.filter(p => !hoso[p.name]).map(p => p.label);
     const unchanged = staff.filter(p => hoso[p.name] && !hoso[p.name].changed).map(p => p.label);
     if (unchanged.length) add('red', unchanged.length + ' tài khoản chưa đổi mật khẩu ban đầu', unchanged.join(', ') + '. Các tài khoản được cấp cùng một mật khẩu ban đầu cần đổi ngay.');

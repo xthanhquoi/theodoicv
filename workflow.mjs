@@ -12,6 +12,11 @@ export const phases = {
 export const roleNames = { admin: 'Quản trị', leader: 'Trưởng ban', clerk: 'Văn thư', deputy: 'Phó Trưởng ban', staff: 'Cán bộ' };
 export const canAssign = user => ['leader', 'admin'].includes(user?.role);
 export const canIntake = user => ['clerk', 'admin'].includes(user?.role);
+// Người nhận việc (v15.6, 07/12/2026 – người dùng: "Đồng chí Hạ Văn thư, kiêm quản trị … vẫn phân công được, với vai trò tên cụ thể,
+// còn phân cho tên Quản trị thì không được"): tài khoản loại Quản trị mang họ tên một người cụ thể vẫn được giao việc (chủ trì,
+// phối hợp); tài khoản Quản trị chung – họ tên bắt đầu bằng "Quản trị" (vd. "Quản trị hệ thống") – thì không. Quy tắc Firestore kiểm tra lại.
+export const quanTriChung = p => p?.role === 'admin' && String(p?.label ?? '').normalize('NFC').trim().toLowerCase().startsWith('quản trị');
+export const nhanViec = p => p?.active === true && !quanTriChung(p);
 // Viec dang thuc hien: chu tri con bao tien do, nop ket qua duoc.
 export const isOpen = phase => ['assigned', 'active', 'returned'].includes(phase);
 // Viec da giao nhung chua hoan thanh (ke ca dang cho duyet).

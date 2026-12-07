@@ -1,16 +1,16 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, inMemoryPersistence, setPersistence, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import { config } from './firebase-config.mjs?v=15.5';
-import { render } from './view.mjs?v=15.5';
-import { animateArtwork, animateIllustrations } from './motion.mjs?v=15.5';
-import { applyAction, publish, filterTasks, publicView, manages, today, status } from './model.mjs?v=15.5';
-import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc } from './workflow.mjs?v=15.5';
-import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=15.5';
-import { audit } from './ra-soat.mjs?v=15.5';
+import { config } from './firebase-config.mjs?v=15.6';
+import { render } from './view.mjs?v=15.6';
+import { animateArtwork, animateIllustrations } from './motion.mjs?v=15.6';
+import { applyAction, publish, filterTasks, publicView, manages, today, status } from './model.mjs?v=15.6';
+import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec } from './workflow.mjs?v=15.6';
+import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=15.6';
+import { audit } from './ra-soat.mjs?v=15.6';
 
 const area = document.querySelector('#cloud-app');
-const catalog = await fetch('./catalog.json?v=15.5').then(r => r.json());
+const catalog = await fetch('./catalog.json?v=15.6').then(r => r.json());
 const app = initializeApp(config, 'theo-doi-cong-viec');
 const auth = getAuth(app), db = getFirestore(app);
 const paths = { people: 'tdcv_nguoi', tasks: 'tdcv_nhiemvu', board: 'tdcv_bangphancong', log: 'tdcv_nhatky', hoso: 'tdcv_hoso' };
@@ -317,7 +317,7 @@ function csv(q) {
 }
 async function exportOffice(ext, q) {
   if (!manages(profile)) return;
-  const { office, types } = await import('./office.mjs?v=15.5');
+  const { office, types } = await import('./office.mjs?v=15.6');
   download(await office(ext, selectedRows(q), q, people, today()), types[ext], 'bao-cao-' + today() + '.' + ext);
 }
 async function resync() {
@@ -542,7 +542,7 @@ area.addEventListener('change', async e => {
     for (const id of ids) {
       const l = document.createElement('label'); l.textContent = names.get(id) || id;
       const s = document.createElement('select'); s.name = 'map-' + id; s.required = true; s.add(new Option('Chọn tài khoản tương ứng', ''));
-      for (const a of people.filter(a => a.active && a.role !== 'admin')) s.add(new Option(a.label + ' · ' + a.name, a.name)); l.append(s); box.append(l);
+      for (const a of people.filter(nhanViec)) s.add(new Option(a.label + ' · ' + a.name, a.name)); l.append(s); box.append(l);
     }
     for (const t of data.tasks) { const q = document.createElement('p'); q.textContent = [t.id, t.title, t.phase === 'intake' ? 'Chờ phân công' : 'Bảng phân công', t.assigned, t.deadline, t.finished, t.output?.number, t.output?.title].filter(Boolean).join(' · '); box.append(q); }
     const b = document.createElement('button'); b.className = 'primary'; b.textContent = 'Xác nhận nhập và hiển thị việc đã giao'; box.append(b); pending = data;

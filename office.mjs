@@ -1,5 +1,5 @@
-import Zip from './zip.mjs?v=15.5';
-import {completion,progressOf} from './workflow.mjs?v=15.5';
+import Zip from './zip.mjs?v=15.6';
+import {completion,progressOf} from './workflow.mjs?v=15.6';
 const x=v=>String(v??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const ns='http://schemas.openxmlformats.org/',rel=ns+'officeDocument/2006/relationships',mime='application/vnd.openxmlformats-officedocument.';
 export const types={docx:mime+'wordprocessingml.document',xlsx:mime+'spreadsheetml.sheet'};

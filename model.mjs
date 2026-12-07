@@ -1,4 +1,4 @@
-import { completion, phases, isOpen, isPending, matchProduct, proposedDeadline, milestone, progressOf, timSanPham, SP_DAU } from './workflow.mjs?v=15.5';
+import { completion, phases, isOpen, isPending, matchProduct, proposedDeadline, milestone, progressOf, timSanPham, SP_DAU, nhanViec } from './workflow.mjs?v=15.6';
 
 export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 const must = (condition, message) => { if (!condition) throw new Error(message); };
@@ -62,9 +62,9 @@ export function applyAction({ form, previous, user, people, catalog, id, timesta
     event = user.role === 'admin' ? 'Quản trị tiếp nhận' : 'Văn thư tiếp nhận';
   } else if (action === 'assign') {
     must(allowed.assign, 'Chỉ Trưởng ban được phân công việc đã tiếp nhận hoặc đang thực hiện.');
-    const owner = read(form, 'owner', 128), ownerLabel = people.find(p => p.role !== 'admin' && p.active && p.name === owner)?.label;
+    const owner = read(form, 'owner', 128), ownerLabel = people.find(p => nhanViec(p) && p.name === owner)?.label;
     const partners = [...new Set(form.getAll('partners'))];
-    const partnerLabels = partners.map(key => people.find(p => p.role !== 'admin' && p.active && p.name === key)?.label);
+    const partnerLabels = partners.map(key => people.find(p => nhanViec(p) && p.name === key)?.label);
     const title = read(form, 'title'), deadline = day(form, 'deadline'), assigned = day(form, 'assigned') || calendarDay;
     // Ô sản phẩm cho gõ: mã hoặc "MÃ · Tên" (chọn từ gợi ý theo danh mục 342), hoặc để trống
     const productText = read(form, 'product', 400), entry = timSanPham(productText, catalog.products), product = entry?.code || '';
