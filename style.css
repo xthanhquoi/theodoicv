@@ -338,3 +338,25 @@ header{background:linear-gradient(180deg,#34253c 0%,#261c2c 55%,#1f1724 100%);bo
 @media(max-width:560px){.panel.personal{padding:18px 16px 20px}.panel.personal>h2{font-size:17px}.panel.personal .myRow{padding:12px 14px 14px}.panel.personal .myRow .row-actions>*{flex:1 1 100%}.todo{padding:12px 14px 14px}}
 table.cards-on-mobile td>:is(.badge,.tag){justify-self:start}
 @media print{.primary,button,.button{box-shadow:none!important;text-shadow:none}.primary::after{display:none}header{box-shadow:none}}
+/* ===== v15.3 (07/12/2026): man dang nhap tren dien thoai - tieu de 2 dong ben trai, tranh lon hon ben phai, khong de len chu.
+   Hieu ung xoay quanh truc dung ve thang tren canvas (motion.mjs) nen tranh xoay tai cho tren moi trinh duyet ===== */
+@media(max-width:660px){
+  .signin-brand{min-height:300px}
+  .signin-brand h1 br{display:inline}
+  .signin-brand .signin-message .eyebrow,.signin-brand .signin-message h1{max-width:54%}
+  .signin-brand .signin-art,.signin-brand .art-pieces{left:auto;right:3%;top:62px;width:44%;height:calc(100% - 140px)}
+}
+/* man hep (<=400px): nut Tam dung chuyen dong xuong duoi dong ten Ban, ben trai tranh, khong de len chu */
+@media(max-width:400px){.signin-brand .motion-control{top:70px;left:22px;right:auto}}
+/* o "San pham theo phu luc 342": go ma hoac ten -> danh sach goi y theo danh muc (cloud-app.mjs productPicker); dong dinh muc gio */
+.sp-chon{position:relative;display:grid;gap:6px}
+.sp-goi-y{position:absolute;z-index:40;left:0;right:0;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid #d9cdd4;border-radius:12px;box-shadow:0 16px 36px -14px #3a102470,0 2px 6px #3a10241a;max-height:min(330px,48vh);overflow:auto;overscroll-behavior:contain}
+.sp-goi-y[hidden]{display:none}
+.sp-goi-y li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:9px 10px;border-radius:9px;cursor:pointer;font-size:14px;line-height:1.35;color:#2c2230}
+.sp-goi-y li b{color:#7d1730;white-space:nowrap}
+.sp-goi-y li small{color:#6b5f70;white-space:nowrap;font-size:12.5px}
+.sp-goi-y li:hover,.sp-goi-y li[aria-selected=true]{background:#fbeff3}
+.sp-goi-y li.trong{display:block;color:#6b5f70;cursor:default;background:none}
+.sp-dinh-muc{margin:0;font-size:13px;line-height:1.45;color:#5c4f63}
+.sp-dinh-muc.canh-bao{color:#a3243c;font-weight:600}
+@media(max-width:560px){.sp-goi-y li{grid-template-columns:minmax(0,1fr) auto}.sp-goi-y li span{grid-column:1/-1}.sp-goi-y li small{grid-row:1;grid-column:2}}

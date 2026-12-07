@@ -1,6 +1,6 @@
-import { phases, isOpen, isPending, proposedDeadline, completion, completionLabels, progressOf, roleNames, addDays } from './workflow.mjs?v=15.2';
-import { actionsFor, isOwner } from './model.mjs?v=15.2';
-import { icon, sticker, art } from './icons.mjs?v=15.2';
+import { phases, isOpen, isPending, proposedDeadline, completion, completionLabels, progressOf, roleNames, addDays, gio, nhanSanPham, timSanPham, dinhMuc } from './workflow.mjs?v=15.3';
+import { actionsFor, isOwner } from './model.mjs?v=15.3';
+import { icon, sticker, art } from './icons.mjs?v=15.3';
 export const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const attr = (key, value) => value ? ' ' + key : '';
 const option = (v, label, selected) => `<option value="${e(v)}"${attr('selected', v === selected)}>${e(label)}</option>`;
@@ -169,9 +169,9 @@ function task(c) {
       <dt>Ngày giao</dt><dd>${stamp(t.assigned)}</dd><dt>Hạn nộp</dt><dd>${stamp(t.deadline)}</dd>
       <dt>Văn bản giao việc</dt><dd>${e(t.reference || '—')}</dd>
       ${t.received ? `<dt>Ngày tiếp nhận</dt><dd>${stamp(t.received)}</dd><dt>Hạn văn bản đến</dt><dd>${stamp(t.externalDue)}</dd>` : ''}
-      ${t.phase === 'intake' ? `<dt>Đối chiếu tự động</dt><dd>${suggested ? e(suggested.code + ' · ' + suggested.title + ' · ' + suggested.minutes * t.quantity + ' phút') : 'Chờ đối chiếu thủ công'}</dd><dt>Hạn dự kiến</dt><dd>${stamp(t.proposed)}</dd>` : ''}
+      ${t.phase === 'intake' ? `<dt>Đối chiếu tự động</dt><dd>${suggested ? e(suggested.code + ' · ' + suggested.title + ' · tối đa ' + gio(suggested.minutes * t.quantity) + ' theo danh mục') : 'Chờ đối chiếu thủ công'}</dd><dt>Hạn dự kiến</dt><dd>${stamp(t.proposed)}</dd>` : ''}
       <dt>Sản phẩm</dt><dd>${e(p ? p.code + ' · ' + p.title : 'Chưa gắn mã')}</dd>
-      <dt>Phút kế hoạch</dt><dd>${t.minutes != null ? e(t.minutes * t.quantity) : '—'}</dd>
+      <dt>Thời gian tối đa theo danh mục</dt><dd>${t.minutes != null ? e(gio(t.minutes * t.quantity) + (t.quantity > 1 ? ' (' + t.quantity + ' sản phẩm × ' + gio(t.minutes) + ')' : '')) : '—'}</dd>
       <dt>Ngày hoàn thành</dt><dd>${stamp(t.phase === 'done' ? t.finished : '')}</dd>
       ${result ? `<dt>Thời gian thực tế</dt><dd>${elapsed(result)}</dd><dt>So với hạn giao</dt><dd>${e(variance(result) || '—')}</dd>` : ''}
       ${t.output ? `<dt>Văn bản đầu ra</dt><dd><strong>${e(t.output.number)}</strong> · ${stamp(t.output.issued)}<br>${e(t.output.title)}${t.output.url ? '<br>' + outLink(t.output.url, 'Mở văn bản') : ''}</dd>` : ''}</dl>`);
@@ -195,7 +195,7 @@ function task(c) {
       `<div class="pair">${input('Ngày giao', 'assigned', current('assigned', t.assigned || c.today), 'date', false, ' min="' + e(t.received) + '"')}${input('Hạn nộp', 'deadline', current('deadline', t.deadline || suggestedDue), 'date', true, t.externalDue ? ' max="' + e(t.externalDue) + '"' : '')}</div>` +
       select('Người chủ trì', 'owner', option('', 'Chọn tài khoản', current('owner')) + staff.map(u => option(u.name, u.label + (u.position ? ' · ' + u.position : ''), current('owner'))).join('')) +
       `<fieldset><legend>Người phối hợp</legend><div class="checklist">${staff.map(u => `<label><input name="partners" value="${e(u.name)}" type="checkbox"${attr('checked', partners.includes(u.name))}>${e(u.label)}</label>`).join('') || '<small>Chưa tải danh sách tài khoản.</small>'}</div></fieldset>` +
-      select('Sản phẩm theo phụ lục 342', 'product', option('', 'Chưa gắn mã sản phẩm', current('product', t.product || t.suggested)) + c.catalog.products.map(p => option(p.code, p.code + ' · ' + p.title + ' · ' + p.minutes + ' phút', current('product', t.product || t.suggested))).join('')) +
+      productField(c, current('product', nhanSanPham(c.catalog.products.find(p => p.code === (t.product || t.suggested)))), current('quantity') ?? 1) +
       input('Số lượng sản phẩm', 'quantity', current('quantity') ?? 1, 'number', false, ' min="1" max="1000"') +
       (t.phase !== 'intake' ? input('Lý do đổi hạn, nếu đổi', 'reason', current('reason'), 'text', false, ' maxlength="1000"') : '');
     sections += panel(t.phase !== 'intake' ? 'Phân công và hạn nộp' : 'Thông tin giao việc', transaction(c, 'assign', contents, t.phase !== 'intake' ? 'Lưu phân công' : 'Giao việc', 'primary', { symbol: 'users' }));
@@ -228,6 +228,14 @@ function task(c) {
   const back = c.managed ? link('/', 'Về danh sách', 'button', 'left') : link('/mine', 'Về việc của tôi', 'button', 'left');
   return title(e(t.id) + (t.phase === 'cancelled' ? ' · ĐÃ HỦY' : ''), e(t.title), back) + `<div class="details">${sections}</div>`;
 }
+// Ô sản phẩm (v15.3): gõ mã hoặc tên, gợi ý theo danh mục 342 (cloud-app.mjs gắn danh sách gợi ý), hoặc để trống;
+// dòng dưới ô cho biết thời gian thực hiện tối đa theo định mức của danh mục.
+function productField(c, text, quantity) {
+  const p = timSanPham(text, c.catalog.products), lech = !!String(text || '').trim() && !p;
+  return `<div class="sp-chon" data-sp><label>Sản phẩm theo phụ lục 342<input name="product" type="text" value="${e(text)}" maxlength="400" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Gõ mã hoặc tên để chọn theo danh mục; để trống nếu chưa gắn" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sp-goi-y" aria-describedby="sp-dinh-muc"></label>` +
+    `<ul class="sp-goi-y" id="sp-goi-y" role="listbox" aria-label="Gợi ý sản phẩm theo danh mục 342" hidden></ul>` +
+    `<p class="sp-dinh-muc${lech ? ' canh-bao' : ''}" id="sp-dinh-muc" aria-live="polite">${e(lech ? 'Chưa khớp danh mục 342: chọn một gợi ý trong danh sách hoặc để trống.' : dinhMuc(p, quantity))}</p></div>`;
+}
 function catalog(c) {
   const q = (c.query.get('q') || '').trim().toLocaleLowerCase('vi');
   const products = c.catalog.products.filter(p => [p.code, p.title, p.group].some(s => s.toLocaleLowerCase('vi').includes(q)));
@@ -235,7 +243,7 @@ function catalog(c) {
   return title('QUYẾT ĐỊNH 342-QĐ/ĐU', 'Danh mục sản phẩm') +
     `<form class="filters panel inset" action="/catalog">${input('Tìm theo mã, tên hoặc nhóm', 'q', q)}${button('Tìm', 'primary', 'search')}</form>` +
     panel('Thời gian tham chiếu · ' + products.length + ' sản phẩm',
-      table(['Mã', 'Sản phẩm', 'Nhóm áp dụng', 'Phút/SP', 'Căn cứ'], products.map(p => [e(p.code), e(p.title), e(p.group), e(p.minutes), e(p.basis)]))) +
+      table(['Mã', 'Sản phẩm', 'Nhóm áp dụng', 'Phút/SP', 'Giờ tối đa/SP', 'Căn cứ'], products.map(p => [e(p.code), e(p.title), e(p.group), e(p.minutes), e(gio(p.minutes)), e(p.basis)]))) +
     panel('Giờ bổ sung · ' + supplements.length + ' nhóm', table(['Mã', 'Nội dung', 'Đơn vị', 'Mức tham chiếu', 'Điều kiện'], supplements.map(p => [e(p.code), e(p.title), e(p.unit), e(p.range), e(p.condition)])));
 }
 function insights(rows, url) {
@@ -243,7 +251,7 @@ function insights(rows, url) {
   const groups = k => Array.from(rows.reduce((m, t) => m.set(t[k], (m.get(t[k]) || 0) + 1), new Map())).filter(([k]) => k).sort((a, b) => b[1] - a[1]);
   const states = groups('alert'), owners = groups('owner');
   const bars = (items, key) => items.map(([label, n], i) => '<a class="vizBar" href="' + linkTo(key, label) + '" style="--size:' + 100 * n / rows.length + '%;--ink:' + (key === 'owner' ? '#396995' : /Trễ|Quá|Trả/.test(label) ? '#bc3348' : /Vượt|đúng hạn/.test(label) ? '#18816d' : /duyệt/.test(label) ? '#6a4c9c' : /Đã giao|Đang thực hiện/.test(label) ? '#396995' : '#bf821d') + ';--delay:' + Math.min(i * 55, 400) + 'ms"><span>' + e(label) + '</span><b>' + n + '</b><i></i></a>').join('');
-  return '<section class="insights" aria-label="Phân tích phân công"><div class="vizIntro"><div><small>GÓC ĐIỀU HÀNH</small><h2>' + rows.length + ' nhiệm vụ</h2>' + (['status', 'owner', 'q'].some(k => new URLSearchParams(url.search).get(k)) ? '<a style="color:#ffdf95" href="/cong-khai">Xóa bộ lọc</a>' : '') + '<p>' + (rows.length ? 'Chọn một thanh để lọc bảng phía dưới.' : 'Chọn kỳ khác hoặc chờ Trưởng ban giao nhiệm vụ.') + '</p></div><img alt="" src="/bo-cong-viec.svg?v=15.2" width="1060" height="830" loading="lazy"></div><div><h3>Tình hình xử lý</h3>' + bars(states, 'status') + (rows.length ? '' : '<p>Chưa có kết quả trong bộ lọc.</p>') + '</div><div><h3>Khối lượng theo chủ trì</h3>' + bars(owners, 'owner') + (rows.length ? '' : '<p>Biểu đồ sẽ xuất hiện khi có phân công.</p>') + '</div></section>';
+  return '<section class="insights" aria-label="Phân tích phân công"><div class="vizIntro"><div><small>GÓC ĐIỀU HÀNH</small><h2>' + rows.length + ' nhiệm vụ</h2>' + (['status', 'owner', 'q'].some(k => new URLSearchParams(url.search).get(k)) ? '<a style="color:#ffdf95" href="/cong-khai">Xóa bộ lọc</a>' : '') + '<p>' + (rows.length ? 'Chọn một thanh để lọc bảng phía dưới.' : 'Chọn kỳ khác hoặc chờ Trưởng ban giao nhiệm vụ.') + '</p></div><img alt="" src="/bo-cong-viec.svg?v=15.3" width="1060" height="830" loading="lazy"></div><div><h3>Tình hình xử lý</h3>' + bars(states, 'status') + (rows.length ? '' : '<p>Chưa có kết quả trong bộ lọc.</p>') + '</div><div><h3>Khối lượng theo chủ trì</h3>' + bars(owners, 'owner') + (rows.length ? '' : '<p>Biểu đồ sẽ xuất hiện khi có phân công.</p>') + '</div></section>';
 }
 function publicBoard(c) {
   const q = c.query.get('q');
@@ -325,11 +333,11 @@ function workload(tasks, query) {
   }
   if (!people.size) return '';
   const number = new Intl.NumberFormat('vi-VN');
-  return panel('Khối lượng theo người chủ trì', table(['Chủ trì', 'Tổng việc', 'Đang làm', 'Chờ duyệt', 'Đang quá hạn', 'Đã hoàn thành', 'Phút tham chiếu'],
+  return panel('Khối lượng theo người chủ trì', table(['Chủ trì', 'Tổng việc', 'Đang làm', 'Chờ duyệt', 'Đang quá hạn', 'Đã hoàn thành', 'Giờ định mức'],
     [...people].sort(([, a], [, b]) => b.total - a.total || a.owner.localeCompare(b.owner, 'vi')).map(([id, row]) => {
       const filter = new URLSearchParams(query);
       filter.set('person', id);
-      return [link('/bao-cao?' + filter, row.owner), row.total, row.open, row.review, row.late, row.done, number.format(row.minutes)];
+      return [link('/bao-cao?' + filter, row.owner), row.total, row.open, row.review, row.late, row.done, number.format(Math.round(row.minutes / 6) / 10)];
     })));
 }
 function report(c) {
@@ -402,7 +410,7 @@ export function render(c) {
   const error = c.error ? `<p role="alert" class="error">${e(c.error)}</p>` : '';
   const notice = c.notice ? `<p role="status" class="notice-line">${icon('check')}${e(c.notice)}</p>` : '';
   if (!c.user) {
-    return `<main class="login"><div class="signin"><div class="signin-brand"><img class="signin-art" src="/bo-cong-viec.svg?v=15.2" alt="" width="1060" height="830" fetchpriority="high"><canvas class="art-pieces" aria-hidden="true"></canvas><div class="brand">${brand}</div><div class="signin-message"><div class="eyebrow">ĐIỀU HÀNH NỘI BỘ</div><h1>Theo dõi <br><em>công việc</em></h1><p class="signin-lead">Tiếp nhận · phân công · báo tiến độ · ghi kết quả · báo cáo</p></div><button type="button" class="motion-control" hidden aria-pressed="false"><span>Tạm dừng chuyển động</span></button></div><div class="signin-body"><div class="signin-form"><div class="login-view"><h2>Đăng nhập</h2><p class="muted">Sử dụng tài khoản nội bộ đã được cấp.</p>${error}${notice}
+    return `<main class="login"><div class="signin"><div class="signin-brand"><img class="signin-art" src="/bo-cong-viec.svg?v=15.3" alt="" width="1060" height="830" fetchpriority="high"><canvas class="art-pieces" aria-hidden="true"></canvas><div class="brand">${brand}</div><div class="signin-message"><div class="eyebrow">ĐIỀU HÀNH NỘI BỘ</div><h1>Theo dõi <br><em>công việc</em></h1><p class="signin-lead">Tiếp nhận · phân công · báo tiến độ · ghi kết quả · báo cáo</p></div><button type="button" class="motion-control" hidden aria-pressed="false"><span>Tạm dừng chuyển động</span></button></div><div class="signin-body"><div class="signin-form"><div class="login-view"><h2>Đăng nhập</h2><p class="muted">Sử dụng tài khoản nội bộ đã được cấp.</p>${error}${notice}
     <form class="stack" method="post" action="/login"><label>Tài khoản<span class="input-icon">${icon('user')}<input name="name" autocomplete="username" required placeholder="Tên đăng nhập hoặc email"></span></label><label>Mật khẩu<span class="input-icon">${icon('lock')}<input name="password" type="password" autocomplete="current-password" required></span></label><div class="form-row"><button type="button" class="link-btn" data-recover-open>Quên mật khẩu?</button></div>${button('Đăng nhập', 'primary')}</form></div></div></div></div></main>`;
   }
   const manage = c.managed;
@@ -420,5 +428,5 @@ export function render(c) {
     <div class="session">${bell(c)}<a class="identityLink" href="/profile" title="Hồ sơ cá nhân, đổi mật khẩu">${c.avatar || ''}<span>${e(c.user.label)}<small>${e(c.role)}</small></span></a><form method="post" action="/logout">${button('Thoát', 'logout', 'logout', ' title="Đăng xuất"')}</form></div></div>
     ${c.passwordPending ? `<div class="pw-reminder">${icon('lock')}Bạn chưa đổi mật khẩu ban đầu. <a href="/profile">Đổi ngay</a> để bảo vệ tài khoản.</div>` : ''}</header>`;
   const body = c.page === 'public' ? publicBoard(c) : c.page === 'admin' ? administration(c) : c.page === 'home' ? home(c) : c.page === 'task' ? task(c) : c.page === 'catalog' ? catalog(c) : c.page === 'report' ? report(c) : c.page === 'calendar' ? calendar(c) : '';
-  return `${header}<main>${error}${notice}${body}</main><footer class="site-foot"><span>Ban Xây dựng Đảng · Đảng ủy xã Thạnh Quới</span><span>Theo dõi công việc · phiên bản 15.2</span></footer>`;
+  return `${header}<main>${error}${notice}${body}</main><footer class="site-foot"><span>Ban Xây dựng Đảng · Đảng ủy xã Thạnh Quới</span><span>Theo dõi công việc · phiên bản 15.3</span></footer>`;
 }

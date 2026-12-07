@@ -1,16 +1,16 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, inMemoryPersistence, setPersistence, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import { config } from './firebase-config.mjs?v=15.2';
-import { render } from './view.mjs?v=15.2';
-import { animateArtwork, animateIllustrations } from './motion.mjs?v=15.2';
-import { applyAction, publish, filterTasks, publicView, manages, today, status } from './model.mjs?v=15.2';
-import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames } from './workflow.mjs?v=15.2';
-import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=15.2';
-import { audit } from './ra-soat.mjs?v=15.2';
+import { config } from './firebase-config.mjs?v=15.3';
+import { render } from './view.mjs?v=15.3';
+import { animateArtwork, animateIllustrations } from './motion.mjs?v=15.3';
+import { applyAction, publish, filterTasks, publicView, manages, today, status } from './model.mjs?v=15.3';
+import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc } from './workflow.mjs?v=15.3';
+import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=15.3';
+import { audit } from './ra-soat.mjs?v=15.3';
 
 const area = document.querySelector('#cloud-app');
-const catalog = await fetch('./catalog.json?v=15.2').then(r => r.json());
+const catalog = await fetch('./catalog.json?v=15.3').then(r => r.json());
 const app = initializeApp(config, 'theo-doi-cong-viec');
 const auth = getAuth(app), db = getFirestore(app);
 const paths = { people: 'tdcv_nguoi', tasks: 'tdcv_nhiemvu', board: 'tdcv_bangphancong', log: 'tdcv_nhatky', hoso: 'tdcv_hoso' };
@@ -196,8 +196,55 @@ function draw() {
     }
   }
   eyes(area);
+  productPicker(area);
   const stopLogin = animateArtwork(area), stopArt = animateIllustrations(area);
   destroyMotion = () => { stopLogin(); stopArt(); };
+}
+// Ô "Sản phẩm theo phụ lục 342" (v15.3, 07/12/2026): gõ mã hoặc tên (không dấu cũng được) → danh sách gợi ý theo danh mục,
+// chọn bằng chạm, chuột hoặc phím mũi tên + Enter; có thể để trống. Dòng dưới ô cho biết thời gian tối đa theo định mức.
+function productPicker(root) {
+  for (const box of root.querySelectorAll('[data-sp]')) {
+    const input = box.querySelector('input[name="product"]'), list = box.querySelector('.sp-goi-y'), hint = box.querySelector('.sp-dinh-muc');
+    if (!input || !list || !hint) continue;
+    const qty = input.form?.elements.quantity;
+    let items = [], active = -1;
+    const update = () => {
+      const text = input.value.trim(), p = timSanPham(text, catalog.products), off = !!text && !p;
+      hint.textContent = off ? 'Chưa khớp danh mục 342: chọn một gợi ý trong danh sách hoặc để trống.' : dinhMuc(p, qty?.value);
+      hint.classList.toggle('canh-bao', off);
+      input.setAttribute('aria-invalid', String(off));
+    };
+    const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); active = -1; };
+    const mark = i => {
+      active = i;
+      for (const li of list.querySelectorAll('li[data-i]')) li.setAttribute('aria-selected', String(Number(li.dataset.i) === i));
+      const li = list.querySelector('li[data-i="' + i + '"]');
+      if (li) { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
+    };
+    const open = () => {
+      if (!input.value.trim()) { close(); return; }
+      items = goiYSanPham(input.value, catalog.products, 8);
+      list.innerHTML = items.length ? items.map((p, i) => '<li role="option" id="sp-gy-' + i + '" data-i="' + i + '" aria-selected="false"><b>' + esc(p.code) + '</b><span>' + esc(p.title) + '</span><small>tối đa ' + esc(gio(p.minutes)) + '/SP</small></li>').join('')
+        : '<li class="trong">Không có sản phẩm phù hợp trong danh mục; có thể để trống ô này.</li>';
+      list.style.top = (input.offsetTop + input.offsetHeight + 4) + 'px';
+      list.hidden = false; input.setAttribute('aria-expanded', 'true'); active = -1;
+    };
+    const choose = i => { const p = items[i]; if (!p) return; input.value = nhanSanPham(p); close(); update(); };
+    input.addEventListener('input', () => { open(); update(); });
+    input.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowDown' && list.hidden) { open(); return; }
+      if (list.hidden) return;
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); mark(Math.min(items.length - 1, active + 1)); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); mark(Math.max(0, active - 1)); }
+      else if (ev.key === 'Enter') { ev.preventDefault(); if (items.length) choose(active >= 0 ? active : 0); else close(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); close(); }
+    });
+    list.addEventListener('mousedown', ev => ev.preventDefault());   // giữ con trỏ trong ô khi bấm chọn
+    list.addEventListener('click', ev => { const li = ev.target.closest('li[data-i]'); if (li) choose(Number(li.dataset.i)); });
+    input.addEventListener('blur', () => setTimeout(close, 180));
+    qty?.addEventListener('input', update);
+    update();
+  }
 }
 function notify(message, ok = false) {
   const node = document.createElement('p'); node.className = ok ? 'notice-line' : 'error'; node.setAttribute('role', ok ? 'status' : 'alert');
@@ -240,7 +287,7 @@ function csv(q) {
 }
 async function exportOffice(ext, q) {
   if (!manages(profile)) return;
-  const { office, types } = await import('./office.mjs?v=15.2');
+  const { office, types } = await import('./office.mjs?v=15.3');
   download(await office(ext, selectedRows(q), q, people, today()), types[ext], 'bao-cao-' + today() + '.' + ext);
 }
 async function resync() {

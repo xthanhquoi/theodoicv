@@ -48,6 +48,45 @@ export function proposedDeadline(start, minutes) {
     date.setUTCDate(date.getUTCDate() + 1);
   }
 }
+// ---- Ô "Sản phẩm theo phụ lục 342" (v15.3, 07/12/2026): gõ mã hoặc tên, hệ thống gợi ý theo danh mục, hoặc để trống;
+// kèm thời gian thực hiện tối đa (giờ) theo định mức của danh mục (phút trong catalog.json).
+const soGio = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
+export const gio = minutes => soGio.format(minutes / 60) + ' giờ';
+export const nhanSanPham = p => p ? p.code + ' · ' + p.title : '';
+// Chữ trong ô → sản phẩm: mã ở đầu (không phân biệt hoa thường) hoặc đúng nguyên tên. Ô trống → null; không khớp → undefined.
+export function timSanPham(text, products) {
+  const s = String(text ?? '').trim();
+  if (!s) return null;
+  const ma = s.split(/[\s·]+/)[0].toUpperCase();
+  const theoMa = products.find(p => p.code.toUpperCase() === ma);
+  if (theoMa) return theoMa;
+  const n = normalize(s);
+  return products.find(p => normalize(p.title) === n || normalize(nhanSanPham(p)) === n);
+}
+// Gợi ý theo chữ đang gõ (gõ không dấu cũng được): mã trùng/bắt đầu bằng, tên bắt đầu bằng, rồi chứa đủ các từ.
+export function goiYSanPham(text, products, max = 8) {
+  const q = normalize(String(text ?? ''));
+  if (!q) return [];
+  const tu = q.split(' '), lien = q.replaceAll(' ', '');
+  const diem = p => {
+    const ma = normalize(p.code), maLien = ma.replaceAll(' ', ''), ten = normalize(p.title), chu = ' ' + ma + ' ' + ten + ' ' + normalize(p.group || '');
+    if (maLien === lien) return 0;
+    if (maLien.startsWith(lien)) return 1;
+    if (ten.startsWith(q)) return 2;
+    if (tu.every(w => chu.includes(' ' + w))) return 3;
+    if (tu.every(w => chu.includes(w))) return 4;
+    return 9;
+  };
+  return products.map(p => [diem(p), p]).filter(x => x[0] < 9)
+    .sort((a, b) => a[0] - b[0] || a[1].code.localeCompare(b[1].code)).slice(0, max).map(x => x[1]);
+}
+// Dòng định mức dưới ô sản phẩm.
+export function dinhMuc(p, quantity) {
+  if (!p) return 'Chưa gắn sản phẩm: không tính định mức thời gian.';
+  const q = Math.max(1, Math.floor(Number(quantity) || 1)), tong = p.minutes * q;
+  return 'Định mức theo danh mục: tối đa ' + gio(p.minutes) + '/sản phẩm' + (q > 1 ? ' · ' + q + ' sản phẩm: tối đa ' + gio(tong) : '') +
+    (tong >= 480 ? ' (khoảng ' + Math.ceil(tong / 480) + ' ngày làm việc)' : '') + '.';
+}
 export const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 export function milestone(task, kind) {
   if (kind === 'assigned') return task.assigned;

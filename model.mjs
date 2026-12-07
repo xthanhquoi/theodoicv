@@ -1,4 +1,4 @@
-import { completion, phases, isOpen, isPending, matchProduct, proposedDeadline, milestone, progressOf } from './workflow.mjs?v=15.2';
+import { completion, phases, isOpen, isPending, matchProduct, proposedDeadline, milestone, progressOf, timSanPham } from './workflow.mjs?v=15.3';
 
 export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 const must = (condition, message) => { if (!condition) throw new Error(message); };
@@ -66,12 +66,14 @@ export function applyAction({ form, previous, user, people, catalog, id, timesta
     const partners = [...new Set(form.getAll('partners'))];
     const partnerLabels = partners.map(key => people.find(p => p.role !== 'admin' && p.active && p.name === key)?.label);
     const title = read(form, 'title'), deadline = day(form, 'deadline'), assigned = day(form, 'assigned') || calendarDay;
-    const product = read(form, 'product', 40), entry = catalog.products.find(p => p.code === product);
+    // Ô sản phẩm cho gõ: mã hoặc "MÃ · Tên" (chọn từ gợi ý theo danh mục 342), hoặc để trống
+    const productText = read(form, 'product', 400), entry = timSanPham(productText, catalog.products), product = entry?.code || '';
+    must(!productText || entry, 'Không tìm thấy sản phẩm "' + productText.slice(0, 60) + '" trong danh mục 342: chọn một gợi ý trong danh sách hoặc để trống ô sản phẩm.');
     const quantity = Number(form.get('quantity'));
     must(title && ownerLabel && partners.length <= 20 && !partners.includes(owner) && partnerLabels.every(Boolean), 'Chọn người chủ trì và người phối hợp hợp lệ (đang hoạt động, không trùng nhau).');
     must(assigned >= previous.received && deadline && (deadline >= assigned || deadline === previous.externalDue) &&
       (!previous.externalDue || deadline <= previous.externalDue), 'Kiểm tra ngày giao (không trước ngày nhận) và hạn nộp (không sau hạn văn bản đến).');
-    must(!product || (entry && Number.isInteger(quantity) && quantity >= 1 && quantity <= 1000), 'Kiểm tra mã sản phẩm và số lượng.');
+    must(!product || (Number.isInteger(quantity) && quantity >= 1 && quantity <= 1000), 'Số lượng sản phẩm phải từ 1 đến 1.000.');
     if (previous.phase !== 'intake' && deadline !== previous.deadline) {
       const reason = read(form, 'reason', 1000);
       must(reason, 'Nhập lý do thay đổi hạn.');
