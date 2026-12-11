@@ -1,4 +1,4 @@
-import { completion, phases, isOpen, isPending, matchProduct, proposedDeadline, milestone, progressOf, timSanPham, SP_DAU, nhanViec } from './workflow.mjs?v=15.6';
+import { completion, phases, isOpen, isPending, matchProduct, proposedDeadline, milestone, progressOf, timSanPham, SP_DAU, nhanViec } from './workflow.mjs?v=15.7';
 
 export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 const must = (condition, message) => { if (!condition) throw new Error(message); };
@@ -16,7 +16,8 @@ function day(form, key) {
 const httpUrl = url => !url || /^https?:\/\/[^\s]+$/i.test(url);
 export const manages = profile => profile?.active === true && ['leader', 'clerk', 'admin'].includes(profile.role);
 export const isOwner = (user, task) => !!user?.name && !!task && task.owner === user.name;
-export const isParty = (user, task) => isOwner(user, task) || (!!user?.name && (task?.partners || []).includes(user.name));
+export const isPartner = (user, task) => !!user?.name && (task?.partners || []).includes(user.name);
+export const isParty = (user, task) => isOwner(user, task) || isPartner(user, task);
 
 // Thao tac duoc phep theo vai tro va trang thai (giao dien dung de hien nut; quy tac Firestore kiem tra lai).
 export function actionsFor(user, task) {
@@ -24,8 +25,15 @@ export function actionsFor(user, task) {
   const leader = active && ['leader', 'admin'].includes(user.role);
   const clerk = active && ['clerk', 'admin'].includes(user.role);
   const owner = active && isOwner(user, task);
+  const partner = active && isPartner(user, task);
   const ph = task?.phase;
+  const mine = task?.phan?.[user?.name];
   return {
+    // v15.7: người được giao (chủ trì, phối hợp) bấm Nhận việc một lần; người phối hợp báo hoàn thành phần của mình;
+    // người chủ trì duyệt hoặc trả lại phần phối hợp đã báo hoàn thành.
+    receive: (owner || partner) && isOpen(ph) && !mine,
+    partDone: partner && isOpen(ph) && !mine?.xong,
+    reviewPart: owner && isOpen(ph),
     intake: clerk && !task,
     assign: leader && !!task && (ph === 'intake' || isOpen(ph)),
     progress: clerk && isOpen(ph),
@@ -40,7 +48,9 @@ export function actionsFor(user, task) {
   };
 }
 
-export function applyAction({ form, previous, user, people, catalog, id, timestamp = new Date().toISOString(), calendarDay = today() }) {
+// now: mốc thời gian ghi vào trường giao/phan – ứng dụng truyền serverTimestamp() (quy tắc Firestore đòi đúng giờ máy chủ);
+// dữ liệu mẫu, kiểm thử dùng chuỗi ISO.
+export function applyAction({ form, previous, user, people, catalog, id, timestamp = new Date().toISOString(), calendarDay = today(), now = timestamp }) {
   const action = form.get('action');
   const actor = user.label;
   const revision = previous?.revision || 0;
@@ -79,10 +89,24 @@ export function applyAction({ form, previous, user, people, catalog, id, timesta
       must(reason, 'Nhập lý do thay đổi hạn.');
       detail = previous.deadline + ' → ' + deadline + ' · ' + reason;
     }
+    // v15.7: mốc giao cho từng người – người mới được giao ghi giờ máy chủ, người đã giao giữ mốc cũ; việc giao trước v15.7
+    // (chưa có mốc) không ghi bù cho người đã giao từ trước (thời gian lấy theo lịch sử). Phần việc (phan) của người không còn
+    // được giao hoặc đổi vai (chủ trì ↔ phối hợp) được bỏ để người đó nhận việc lại theo vai mới.
+    const lucDau = previous.phase === 'intake';
+    const daGiao = lucDau ? [] : [previous.owner, ...(previous.partners || [])].filter(Boolean);
+    const vaiCu = uid => uid === previous.owner ? 'chutri' : (previous.partners || []).includes(uid) ? 'phoihop' : '';
+    const giaoCu = previous.giao || {}, phanCu = previous.phan || {}, giao = {}, phan = {};
+    for (const uid of [owner, ...partners]) {
+      if (Object.prototype.hasOwnProperty.call(giaoCu, uid)) giao[uid] = giaoCu[uid];
+      else if (!daGiao.includes(uid)) giao[uid] = now;
+    }
+    for (const [uid, p] of Object.entries(phanCu)) if (vaiCu(uid) && vaiCu(uid) === (uid === owner ? 'chutri' : partners.includes(uid) ? 'phoihop' : '')) phan[uid] = p;
+    const them = [owner, ...partners].filter(uid => !daGiao.includes(uid)).map(uid => people.find(p => p.name === uid)?.label).filter(Boolean);
     task = { ...previous, title, owner, ownerLabel, partners, partnerLabels, assigned, deadline, product,
       reference: read(form, 'reference', 300), quantity: product ? quantity : 1, minutes: entry?.minutes ?? null,
-      phase: previous.phase === 'intake' ? 'assigned' : previous.phase };
-    event = previous.phase === 'intake' ? 'Giao việc' : 'Cập nhật phân công';
+      phase: lucDau ? 'assigned' : previous.phase, giao, phan };
+    event = lucDau ? 'Giao việc' : 'Cập nhật phân công';
+    if (!lucDau && them.length) detail = (detail ? detail + ' · ' : '') + 'Giao thêm: ' + them.join(', ');
   } else if (action === 'update-progress' || action === 'report') {
     const byOwner = action === 'report';
     must(byOwner ? allowed.report : allowed.progress, byOwner ? 'Chỉ người chủ trì báo tiến độ việc đang thực hiện.' : 'Chỉ Văn thư cập nhật tiến độ việc đang thực hiện.');
@@ -101,9 +125,39 @@ export function applyAction({ form, previous, user, people, catalog, id, timesta
     const note = laLienKet || !sanPham ? tomTat : (tomTat ? tomTat + '\n' : '') + SP_DAU + sanPham;
     must(note.length <= 2000, 'Tóm tắt và sản phẩm dài quá 2.000 ký tự, hãy rút gọn.');
     must(note || url, 'Ghi tóm tắt kết quả hoặc sản phẩm.');
-    task = { ...previous, phase: 'submitted', submission: { at, note, url, by: actor } };
+    // v15.7: mốc chủ trì báo hoàn thành (giờ máy chủ) để đo thời gian thực hiện từ khi giao, nhận việc
+    const cu = previous.phan?.[user.name];
+    task = { ...previous, phase: 'submitted', submission: { at, note, url, by: actor },
+      phan: { ...(previous.phan || {}), [user.name]: { nhan: cu?.nhan ?? now, xong: now, ketQua: '', duyet: null, tra: '' } } };
     event = 'Chủ trì báo hoàn thành';
     detail = [note, url].filter(Boolean).join(' · ');
+  } else if (action === 'nhan-viec') {
+    must(allowed.receive, 'Chỉ người được giao chủ trì hoặc phối hợp nhận việc đang thực hiện (mỗi người nhận một lần).');
+    task = { ...previous, phan: { ...(previous.phan || {}), [user.name]: { nhan: now, xong: null, ketQua: '', duyet: null, tra: '' } } };
+    event = isOwner(user, previous) ? 'Chủ trì nhận việc' : 'Phối hợp nhận việc';
+  } else if (action === 'xong-phoi-hop') {
+    must(allowed.partDone, 'Chỉ người phối hợp báo hoàn thành phần việc của mình khi nhiệm vụ đang thực hiện.');
+    const ketQua = read(form, 'ketQua', 1500);
+    must(ketQua, 'Ghi kết quả phần phối hợp: nội dung đã làm, số văn bản hoặc liên kết sản phẩm.');
+    const cu = previous.phan?.[user.name];
+    task = { ...previous, phan: { ...(previous.phan || {}), [user.name]: { nhan: cu?.nhan ?? now, xong: now, ketQua, duyet: null, tra: '' } } };
+    event = 'Hoàn thành phần phối hợp';
+    detail = ketQua;
+  } else if (action === 'duyet-phoi-hop' || action === 'tra-phoi-hop') {
+    const ai = read(form, 'partner', 128), cu = previous?.phan?.[ai];
+    const ten = previous?.partnerLabels?.[(previous?.partners || []).indexOf(ai)] || ai;
+    must(allowed.reviewPart && (previous.partners || []).includes(ai) && cu?.xong && !cu.duyet, 'Chỉ người chủ trì duyệt phần phối hợp đã báo hoàn thành, chưa duyệt.');
+    if (action === 'duyet-phoi-hop') {
+      task = { ...previous, phan: { ...previous.phan, [ai]: { ...cu, duyet: now, tra: '' } } };
+      event = 'Chủ trì duyệt phần phối hợp';
+      detail = ten;
+    } else {
+      const reason = read(form, 'reason', 1000);
+      must(reason, 'Ghi nội dung người phối hợp cần bổ sung.');
+      task = { ...previous, phan: { ...previous.phan, [ai]: { ...cu, xong: null, duyet: null, tra: reason } } };
+      event = 'Chủ trì trả lại phần phối hợp';
+      detail = ten + ': ' + reason;
+    }
   } else if (action === 'return') {
     must(allowed.ret, 'Chỉ Văn thư trả lại kết quả đang chờ duyệt.');
     const reason = read(form, 'reason', 1000);

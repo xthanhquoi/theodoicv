@@ -1,16 +1,16 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, inMemoryPersistence, setPersistence, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import { config } from './firebase-config.mjs?v=15.6';
-import { render } from './view.mjs?v=15.6';
-import { animateArtwork, animateIllustrations } from './motion.mjs?v=15.6';
-import { applyAction, publish, filterTasks, publicView, manages, today, status } from './model.mjs?v=15.6';
-import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec } from './workflow.mjs?v=15.6';
-import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=15.6';
-import { audit } from './ra-soat.mjs?v=15.6';
+import { config } from './firebase-config.mjs?v=15.7';
+import { render, CO_TRANG } from './view.mjs?v=15.7';
+import { animateArtwork, animateIllustrations } from './motion.mjs?v=15.7';
+import { applyAction, publish, filterTasks, publicView, manages, today, status } from './model.mjs?v=15.7';
+import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec, msOf, congDoan, khoang, soGioThuc, trangThaiPhan, chuaNhanViec } from './workflow.mjs?v=15.7';
+import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=15.7';
+import { audit } from './ra-soat.mjs?v=15.7';
 
 const area = document.querySelector('#cloud-app');
-const catalog = await fetch('./catalog.json?v=15.6').then(r => r.json());
+const catalog = await fetch('./catalog.json?v=15.7').then(r => r.json());
 const app = initializeApp(config, 'theo-doi-cong-viec');
 const auth = getAuth(app), db = getFirestore(app);
 const paths = { people: 'tdcv_nguoi', tasks: 'tdcv_nhiemvu', board: 'tdcv_bangphancong', log: 'tdcv_nhatky', hoso: 'tdcv_hoso' };
@@ -19,7 +19,8 @@ let profile = null, info = {}, people = [], tasks = [], board = [], events = [],
 let banner = '', notice = '', noticeUntil = 0, skip = false, dirty = false, stale = false, pending = null, destroyMotion, secondary, auditResult = null;
 let ownTasks = { owner: new Map(), partner: new Map() }, loaded = { board: false, tasks: false };
 let recoverMode = false, recoverTimer = 0;
-const rows = snapshot => snapshot.docs.map(d => d.data());
+// v15.7: mốc giờ máy chủ (serverTimestamp) đang chờ ghi thì lấy giờ ước tính thay cho null
+const rows = snapshot => snapshot.docs.map(d => d.data({ serverTimestamps: 'estimate' }));
 let noticeRoute = '';
 const say = message => { notice = message; noticeUntil = Date.now() + 7000; noticeRoute = ''; };
 const ref = (group, id) => doc(db, paths[group], id);
@@ -67,14 +68,15 @@ function subscribe(uid) {
   subscriptions.push(listen('board', s => { board = rows(s); loaded.board = true; }));
   if (manages(profile)) {
     subscriptions.push(listen('people', s => { people = s.docs.map(d => ({ ...d.data(), name: d.id })); }));
-    subscriptions.push(listen('tasks', s => { tasks = rows(s); loaded.tasks = true; }));
+    subscriptions.push(listen('tasks', s => { tasks = rows(s); loaded.tasks = true; kiemViecMoi(); }));
   } else {
     // Nguoi chu tri / phoi hop chi doc nhiem vu cua minh (quy tac v15).
     const col = collection(db, paths.tasks);
-    const merge = () => { tasks = [...new Map([...ownTasks.partner, ...ownTasks.owner]).values()]; loaded.tasks = true; };
+    const merge = () => { tasks = [...new Map([...ownTasks.partner, ...ownTasks.owner]).values()]; loaded.tasks = true; kiemViecMoi(); };
     const fail = () => { loaded.tasks = true; loaded.denied = true; visibleUpdate(); };
-    subscriptions.push(onSnapshot(query(col, where('owner', '==', uid)), s => { ownTasks.owner = new Map(s.docs.map(d => [d.id, d.data()])); merge(); visibleUpdate(); }, fail));
-    subscriptions.push(onSnapshot(query(col, where('partners', 'array-contains', uid)), s => { ownTasks.partner = new Map(s.docs.map(d => [d.id, d.data()])); merge(); visibleUpdate(); }, fail));
+    const doc2 = d => [d.id, d.data({ serverTimestamps: 'estimate' })];
+    subscriptions.push(onSnapshot(query(col, where('owner', '==', uid)), s => { ownTasks.owner = new Map(s.docs.map(doc2)); merge(); visibleUpdate(); }, fail));
+    subscriptions.push(onSnapshot(query(col, where('partners', 'array-contains', uid)), s => { ownTasks.partner = new Map(s.docs.map(doc2)); merge(); visibleUpdate(); }, fail));
   }
   if (profile.role === 'admin') {
     subscriptions.push(onSnapshot(collection(db, paths.log), s => { events = rows(s).map(h => ({ ...h, at: h.at?.toDate?.().toISOString() || new Date().toISOString() })); visibleUpdate(); }, () => notify('Không đọc được nhật ký tài khoản.')));
@@ -113,13 +115,23 @@ function alertsFor(date) {
   const seen = loadSeen();
   const fresh = id => { const t = tasks.find(x => x.id === id); const last = t?.history?.[t.history.length - 1]; return !!last && last.actor !== profile.name && (seen[id] || 0) < t.revision; };
   const href = id => '/task?id=' + encodeURIComponent(id);
+  // v15.7: việc mới giao chưa nhận, phần phối hợp chờ mình duyệt, phần phối hợp của mình bị chủ trì trả lại
+  const me = profile.name, moiGiao = new Set();
+  for (const t of tasks) {
+    if (!isOpen(t.phase)) continue;
+    const laCT = t.owner === me, laPH = (t.partners || []).includes(me), p = t.phan?.[me];
+    if (!laCT && !laPH) continue;
+    if (chuaNhanViec(t, me)) { moiGiao.add(t.id); out.push({ tone: 'blue', text: (laCT ? 'Việc chủ trì mới: ' : 'Việc phối hợp mới: ') + t.title, sub: (laCT ? '' : 'Chủ trì ' + (t.ownerLabel || '') + ' · ') + 'hạn ' + fmt(t.deadline) + ' · mở để Nhận việc', href: href(t.id), fresh: true }); }
+    if (laPH && trangThaiPhan(p) === 'tra') out.push({ tone: 'red', text: 'Chủ trì trả lại phần phối hợp: ' + t.title, sub: p.tra, href: href(t.id), fresh: true });
+    if (laCT) (t.partners || []).forEach((uid, i) => { if (trangThaiPhan(t.phan?.[uid]) === 'xong') out.push({ tone: 'purple', text: (t.partnerLabels?.[i] || uid) + ' đã hoàn thành phần phối hợp: ' + t.title, sub: 'Chờ bạn duyệt', href: href(t.id), fresh: true }); });
+  }
   for (const b of board.filter(b => b.ownerId === profile.name)) {
     const st = status(b, date);
     if (b.phase === 'returned') out.push({ tone: 'red', text: 'Trả bổ sung: ' + b.title, sub: 'Hạn ' + fmt(b.deadline), href: href(b.id), fresh: fresh(b.id) });
     else if (isOpen(b.phase) && ['Quá hạn', 'Đến hạn hôm nay', 'Sắp đến hạn'].includes(st)) out.push({ tone: st === 'Quá hạn' ? 'red' : 'amber', text: st + ': ' + b.title, sub: 'Hạn ' + fmt(b.deadline), href: href(b.id), fresh: fresh(b.id) });
-    else if (isOpen(b.phase) && fresh(b.id)) out.push({ tone: 'blue', text: 'Có cập nhật: ' + b.title, sub: 'Hạn ' + fmt(b.deadline), href: href(b.id), fresh: true });
+    else if (isOpen(b.phase) && fresh(b.id) && !moiGiao.has(b.id)) out.push({ tone: 'blue', text: 'Có cập nhật: ' + b.title, sub: 'Hạn ' + fmt(b.deadline), href: href(b.id), fresh: true });
   }
-  for (const b of board.filter(b => (b.partnerIds || []).includes(profile.name) && isOpen(b.phase) && fresh(b.id))) out.push({ tone: 'blue', text: 'Phối hợp: ' + b.title, sub: 'Chủ trì ' + b.owner + ' · hạn ' + fmt(b.deadline), href: href(b.id), fresh: true });
+  for (const b of board.filter(b => (b.partnerIds || []).includes(profile.name) && isOpen(b.phase) && fresh(b.id) && !moiGiao.has(b.id))) out.push({ tone: 'blue', text: 'Phối hợp: ' + b.title, sub: 'Chủ trì ' + b.owner + ' · hạn ' + fmt(b.deadline), href: href(b.id), fresh: true });
   const count = (fn) => tasks.filter(fn).length;
   if (['leader', 'admin'].includes(profile.role)) {
     const n1 = count(t => t.phase === 'intake'); if (n1) out.push({ tone: 'blue', text: n1 + ' hồ sơ chờ giao việc', href: '/?status=' + encodeURIComponent('Chờ giao việc') });
@@ -131,15 +143,92 @@ function alertsFor(date) {
   return out;
 }
 
+// ---- v15.7: thông báo việc mới giao, phần phối hợp báo xong / bị trả lại / được duyệt ----
+// Mỗi sự kiện báo một lần trên mỗi máy (khóa lưu localStorage): khung thông báo nổi trong trang; trang đang ở thẻ khác thì
+// thêm thông báo của trình duyệt (nếu người dùng đã bật trong chuông). Chuông vẫn giữ mục cần xử lý đến khi xong.
+const daBaoKey = () => 'tdcv_da_bao_' + (profile?.name || '');
+function suKienMoi() {
+  const me = profile?.name, out = [];
+  if (!me) return out;
+  const lucSuKien = (t, ten, tien) => { const h = t.history || []; for (let i = h.length - 1; i >= 0; i--) if (h[i].event === ten && (!tien || String(h[i].detail || '').startsWith(tien))) return h[i].at; return ''; };
+  for (const t of tasks) {
+    const laCT = t.owner === me, laPH = (t.partners || []).includes(me), p = t.phan?.[me];
+    if ((!laCT && !laPH) || t.phase === 'cancelled') continue;
+    const id = t.id, mo = isOpen(t.phase);
+    if (chuaNhanViec(t, me)) out.push({ key: 'giao:' + id + ':' + msOf(t.giao[me]), tieuDe: laCT ? 'Bạn được giao chủ trì' : 'Bạn được giao phối hợp', noiDung: t.title, phu: (laCT ? '' : 'Chủ trì ' + (t.ownerLabel || '') + ' · ') + 'hạn ' + fmt(t.deadline), id, tone: 'blue' });
+    if (mo && laPH && trangThaiPhan(p) === 'tra') out.push({ key: 'tra:' + id + ':' + lucSuKien(t, 'Chủ trì trả lại phần phối hợp', (t.partnerLabels?.[t.partners.indexOf(me)] || '') + ':'), tieuDe: 'Chủ trì trả lại phần phối hợp', noiDung: t.title, phu: p.tra, id, tone: 'red' });
+    if (laPH && p?.duyet) out.push({ key: 'duyet:' + id + ':' + msOf(p.duyet), tieuDe: 'Chủ trì đã duyệt phần phối hợp của bạn', noiDung: t.title, id, tone: 'green' });
+    if (laCT && mo) (t.partners || []).forEach((uid, i) => { const q = t.phan?.[uid]; if (trangThaiPhan(q) === 'xong') out.push({ key: 'xongph:' + id + ':' + uid + ':' + msOf(q.xong), tieuDe: (t.partnerLabels?.[i] || uid) + ' đã hoàn thành phần phối hợp', noiDung: t.title, phu: 'Chờ bạn duyệt', id, tone: 'purple' }); });
+    if (laCT && t.phase === 'returned') out.push({ key: 'trabs:' + id + ':' + lucSuKien(t, 'Trả bổ sung'), tieuDe: 'Kết quả được trả để bổ sung', noiDung: t.title, id, tone: 'red' });
+  }
+  return out;
+}
+function kiemViecMoi() {
+  if (!profile || !loaded.tasks) return;
+  let da; try { da = new Set(JSON.parse(localStorage.getItem(daBaoKey()) || '[]')); } catch { da = new Set(); }
+  const moi = suKienMoi().filter(x => !da.has(x.key));
+  if (!moi.length) return;
+  for (const x of moi) da.add(x.key);
+  try { localStorage.setItem(daBaoKey(), JSON.stringify([...da].slice(-400))); } catch { /* bo nho day */ }
+  moi.slice(0, 3).forEach(thongBaoNoi);
+  if (moi.length > 3) thongBaoNoi({ tieuDe: 'Còn ' + (moi.length - 3) + ' thông báo khác', noiDung: 'Mở chuông thông báo để xem đầy đủ.', tone: 'blue' });
+  if (document.hidden) moi.slice(0, 3).forEach(baoMay);
+}
+function thongBaoNoi(x) {
+  let hop = document.querySelector('.thong-bao-noi');
+  if (!hop) { hop = document.createElement('div'); hop.className = 'thong-bao-noi'; hop.setAttribute('role', 'status'); hop.setAttribute('aria-live', 'polite'); document.body.append(hop); }
+  const o = document.createElement(x.id ? 'a' : 'div');
+  o.className = 'tbn ' + (x.tone || 'blue');
+  if (x.id) o.href = '#/task?id=' + encodeURIComponent(x.id);
+  o.innerHTML = '<b>' + esc(x.tieuDe) + '</b><span>' + esc(x.noiDung) + '</span>' + (x.phu ? '<small>' + esc(x.phu) + '</small>' : '');
+  const dong = document.createElement('button'); dong.type = 'button'; dong.className = 'tbn-dong'; dong.setAttribute('aria-label', 'Đóng thông báo'); dong.textContent = '×';
+  dong.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); o.remove(); };
+  o.addEventListener('click', () => setTimeout(() => o.remove(), 50));
+  o.append(dong); hop.append(o);
+  setTimeout(() => o.classList.add('tbn-di'), 14000); setTimeout(() => o.remove(), 14600);
+}
+function baoMay(x) {
+  if (typeof Notification !== 'function' || Notification.permission !== 'granted') return;
+  try {
+    const n = new Notification(x.tieuDe, { body: x.noiDung + (x.phu ? '\n' + x.phu : ''), tag: x.key, icon: './icon-192.png' });
+    n.onclick = () => { window.focus(); if (x.id) location.hash = '#/task?id=' + encodeURIComponent(x.id); n.close(); };
+  } catch { /* trinh duyet chi cho thong bao qua service worker (vd. iPhone) */ }
+}
+const thongBaoMay = () => typeof Notification === 'function' ? Notification.permission : '';
+// ---- v15.7: nút Lên đầu trang (chỉ mũi tên) – hiện khi trang hoặc vùng danh sách đã cuộn xuống ----
+const lenDau = document.createElement('button');
+lenDau.type = 'button'; lenDau.className = 'len-dau'; lenDau.title = 'Lên đầu trang'; lenDau.setAttribute('aria-label', 'Lên đầu trang');
+lenDau.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>';
+document.body.append(lenDau);
+function capNhatLenDau() {
+  const vung = [...document.querySelectorAll('.vung-ds-than')].some(v => v.scrollTop > 200);
+  lenDau.classList.toggle('hien', !!profile && (scrollY > 360 || vung));
+}
+addEventListener('scroll', capNhatLenDau, { passive: true });
+document.addEventListener('scroll', ev => { if (ev.target?.classList?.contains('vung-ds-than')) capNhatLenDau(); }, { capture: true, passive: true });
+lenDau.addEventListener('click', () => {
+  for (const v of document.querySelectorAll('.vung-ds-than')) v.scrollTo({ top: 0, behavior: 'smooth' });
+  scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => (document.querySelector('main h1') || document.querySelector('main'))?.focus?.({ preventScroll: true }), 400);
+});
+// Số nhiệm vụ mỗi trang: chọn ở góc dưới bên phải vùng danh sách, nhớ cho các lần sau (trên máy này)
+function soDong(url) {
+  const chon = Number(url.searchParams.get('so'));
+  if (CO_TRANG.includes(chon)) { try { localStorage.setItem('tdcv_so_dong', String(chon)); } catch { /* bo qua */ } return; }
+  const nho = Number(localStorage.getItem('tdcv_so_dong'));
+  if (CO_TRANG.includes(nho)) url.searchParams.set('so', String(nho));
+}
+
 function draw() {
   dirty = false; stale = false;
   document.querySelector('.refresh-chip')?.remove();
   const url = route(), date = today(), managed = manages(profile), path = url.pathname;
+  soDong(url);
   if (notice && !noticeRoute) noticeRoute = location.hash || '#/';
   const shownNotice = Date.now() < noticeUntil && noticeRoute === (location.hash || '#/') ? notice : '';
   const common = { user: profile, managed, canAssign: managed && ['leader', 'admin'].includes(profile.role), canIntake: managed && ['clerk', 'admin'].includes(profile.role),
     role: profile ? (profile.position || roleNames[profile.role] || '') : '', users: people, catalog, query: url.searchParams, url, today: date, error: banner, notice: shownNotice,
-    avatar: profile ? avatar(profile, info.photo) : '', passwordPending: !!profile && !info.changed && skip, alerts: alertsFor(date) };
+    avatar: profile ? avatar(profile, info.photo) : '', passwordPending: !!profile && !info.changed && skip, alerts: alertsFor(date), thongBaoMay: thongBaoMay() };
   let context;
   if (!profile) context = { error: banner, notice: shownNotice };
   else if (path === '/cong-khai' || (!managed && ['/', '/bao-cao', '/catalog', '/admin'].includes(path))) {
@@ -182,8 +271,8 @@ function draw() {
       main.querySelector('#later').onclick = () => { skip = true; draw(); };
     } else if (path === '/profile') main.innerHTML = top + profilePage(profile, info, auth.currentUser?.email || '', common.role);
     else if (path === '/mine') {
-      main.innerHTML = top + personalPage(board, profile, url.searchParams, date);
-      const form = main.querySelector('form'), sync = () => {
+      main.innerHTML = top + personalPage(board, profile, url.searchParams, date, tasks);
+      const form = main.querySelector('form[action="/mine"]'), sync = () => {
         const custom = form.elements.period.value === 'custom', all = form.elements.period.value === 'all';
         for (const el of form.querySelectorAll('[data-standard],[data-custom]')) {
           el.hidden = all || el.hasAttribute('data-standard') === custom;
@@ -192,13 +281,14 @@ function draw() {
         form.elements.to.min = form.elements.from.value;
       };
       form.oninput = sync; sync();
-      main.querySelectorAll('[data-export]').forEach(btn => btn.onclick = () => personalFile(btn.dataset.export, board, profile, url.searchParams, date).catch(err => notify(err.message)));
+      main.querySelectorAll('[data-export]').forEach(btn => btn.onclick = () => personalFile(btn.dataset.export, board, profile, url.searchParams, date, tasks).catch(err => notify(err.message)));
     }
   }
   eyes(area);
   productPicker(area);
   const stopLogin = animateArtwork(area), stopArt = animateIllustrations(area);
   destroyMotion = () => { stopLogin(); stopArt(); };
+  capNhatLenDau();
 }
 // Ô "Sản phẩm theo phụ lục 342" (v15.3, 07/12/2026): gõ mã hoặc tên (không dấu cũng được) → danh sách gợi ý theo danh mục,
 // chọn bằng chạm, chuột hoặc phím mũi tên + Enter; có thể để trống. Dòng dưới ô cho biết thời gian tối đa theo định mức.
@@ -289,18 +379,28 @@ async function save(form) {
   if (!profile) throw new Error('Phiên đăng nhập đã hết. Hãy đăng nhập lại.');
   const id = String(form.get('id') || ('CV-' + crypto.randomUUID().split('-')[0].toUpperCase()));
   const taskRef = ref('tasks', id), publicRef = ref('board', id);
-  const task = await runTransaction(db, async transaction => {
+  // v15.7: mốc giao, nhận việc, hoàn thành ghi theo giờ máy chủ (quy tắc Firestore kiểm tra đúng request.time)
+  const moc = serverTimestamp();
+  // Nhận việc, phần phối hợp (báo xong, chủ trì duyệt / trả lại) không đổi Bảng phân công; người phối hợp không có quyền ghi
+  // Bảng phân công nên không ghi dòng bảng kèm theo (ghi kèm thì Firestore từ chối cả thao tác).
+  const giuBang = ['nhan-viec', 'xong-phoi-hop', 'duyet-phoi-hop', 'tra-phoi-hop'].includes(form.get('action'));
+  const daLuu = await runTransaction(db, async transaction => {
     const snap = await transaction.get(taskRef);
     const previous = snap.exists() ? snap.data() : undefined;
-    const next = applyAction({ form, previous, user: profile, people: people.filter(p => p.active), catalog, id });
+    const next = applyAction({ form, previous, user: profile, people: people.filter(p => p.active), catalog, id, now: moc });
     transaction.set(taskRef, next);
     if (next.phase === 'cancelled') { if (previous && previous.phase !== 'intake') transaction.delete(publicRef); }
-    else if (next.phase !== 'intake') transaction.set(publicRef, publish(next));
+    else if (next.phase !== 'intake' && !giuBang) transaction.set(publicRef, publish(next));
     return next;
   });
+  // bản tạm trên máy: thay dấu "giờ máy chủ" bằng giờ hiện tại cho tới khi Firestore gửi bản chính thức
+  const tam = new Date().toISOString();
+  const thayMoc = v => v === moc ? tam : Array.isArray(v) ? v.map(thayMoc) : v && typeof v === 'object' && v.constructor === Object ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, thayMoc(x)])) : v;
+  const task = thayMoc(daLuu);
   tasks = [...tasks.filter(t => t.id !== id), task];
   markSeen(task);
-  say({ intake: 'Đã tiếp nhận ' + id + '.', assign: 'Đã lưu phân công.', 'update-progress': 'Đã lưu tiến độ.', report: 'Đã báo tiến độ.', submit: 'Đã báo hoàn thành. Văn thư sẽ xem lại sản phẩm và duyệt.', return: 'Đã trả bổ sung cho người chủ trì.', reopen: 'Đã mở lại nhiệm vụ.', 'file-output': 'Đã ghi văn bản đầu ra, nhiệm vụ hoàn thành.', 'correct-output': 'Đã lưu đính chính.', cancel: 'Đã hủy nhiệm vụ.' }[form.get('action')] || 'Đã lưu.');
+  say({ intake: 'Đã tiếp nhận ' + id + '.', assign: 'Đã lưu phân công.', 'update-progress': 'Đã lưu tiến độ.', report: 'Đã báo tiến độ.', submit: 'Đã báo hoàn thành. Văn thư sẽ xem lại sản phẩm và duyệt.', return: 'Đã trả bổ sung cho người chủ trì.', reopen: 'Đã mở lại nhiệm vụ.', 'file-output': 'Đã ghi văn bản đầu ra, nhiệm vụ hoàn thành.', 'correct-output': 'Đã lưu đính chính.', cancel: 'Đã hủy nhiệm vụ.',
+    'nhan-viec': 'Đã nhận việc. Thời gian thực hiện tính từ lúc giao đến khi bạn bấm hoàn thành.', 'xong-phoi-hop': 'Đã báo hoàn thành phần phối hợp, chuyển lên người chủ trì duyệt.', 'duyet-phoi-hop': 'Đã duyệt phần phối hợp.', 'tra-phoi-hop': 'Đã trả lại phần phối hợp để bổ sung.' }[form.get('action')] || 'Đã lưu.');
   visit(task.phase === 'cancelled' ? (manages(profile) ? '/' : '/mine') : '/task?id=' + encodeURIComponent(id));
 }
 function download(content, type, name) {
@@ -310,15 +410,21 @@ function download(content, type, name) {
 function selectedRows(q) { return byStatus(filterTasks(tasks, q, today()), q.get('status')); }
 function csv(q) {
   if (!manages(profile)) return;
-  const head = ['Mã', 'Nhiệm vụ', 'Chủ trì', 'Phối hợp', 'Ngày nhận', 'Ngày giao', 'Hạn', 'Ngày hoàn thành', 'Số ngày thực tế', 'Lệch hạn', 'Trạng thái', 'Tiến độ (%)', 'Mã sản phẩm', 'Văn bản đầu ra', 'Trích yếu'];
-  const data = [head, ...selectedRows(q).map(t => { const r = completion(t); return [t.id, t.title, t.assignee, (t.partnerLabels || []).join(', '), t.received, t.assigned, t.deadline, t.finished, r?.days, r?.difference, t.alert, progressOf(t), t.product, t.output?.number, t.output?.title]; })];
+  const head = ['Mã', 'Nhiệm vụ', 'Chủ trì', 'Phối hợp', 'Ngày nhận', 'Ngày giao', 'Hạn', 'Ngày hoàn thành', 'Số ngày thực tế', 'Lệch hạn', 'Trạng thái', 'Tiến độ (%)', 'Mã sản phẩm', 'Văn bản đầu ra', 'Trích yếu', 'Chủ trì nhận việc sau (giờ)', 'Chủ trì thực hiện (giờ)', 'Phối hợp đã hoàn thành'];
+  const data = [head, ...selectedRows(q).map(t => {
+    const r = completion(t), cd = congDoan(t), ct = cd.chuTri, phCo = cd.phoiHop.filter(x => x.trangThai !== 'khong');
+    return [t.id, t.title, t.assignee, (t.partnerLabels || []).join(', '), t.received, t.assigned, t.deadline, t.finished, r?.days, r?.difference, t.alert, progressOf(t), t.product, t.output?.number, t.output?.title,
+      soGioThuc(khoang(ct?.giao, ct?.nhan)), soGioThuc(khoang(ct?.giao, ct?.xong)), phCo.length ? phCo.filter(x => ['xong', 'duyet'].includes(x.trangThai)).length + '/' + phCo.length : ''];
+  })];
   const cell = v => '"' + ((typeof v === 'string' && /^[\s]*[=+@-]|^[\t\r\n]/.test(v) ? "'" : '') + String(v ?? '')).replaceAll('"', '""') + '"';
   download('﻿' + data.map(row => row.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8', 'bao-cao-cong-viec-' + today() + '.csv');
 }
 async function exportOffice(ext, q) {
   if (!manages(profile)) return;
-  const { office, types } = await import('./office.mjs?v=15.6');
-  download(await office(ext, selectedRows(q), q, people, today()), types[ext], 'bao-cao-' + today() + '.' + ext);
+  const { office, types } = await import('./office.mjs?v=15.7');
+  // v15.7: báo cáo theo thể thức văn bản của Đảng; người ký: Trưởng ban (tài khoản Trưởng ban đang hoạt động)
+  const truongBan = people.find(p => p.active && p.role === 'leader');
+  download(await office(ext, selectedRows(q), q, people, today(), { kind: 'ban', kyTen: truongBan?.label || '' }), types[ext], 'bao-cao-' + today() + '.' + ext);
 }
 async function resync() {
   const ids = auditResult?.resyncIds || [];
@@ -347,6 +453,10 @@ area.addEventListener('click', event => {
     return;
   }
   if (event.target.closest('[data-print]')) { window.print(); return; }
+  if (event.target.closest('[data-bat-thong-bao]') && typeof Notification === 'function') {
+    Promise.resolve(Notification.requestPermission()).then(kq => { notify(kq === 'granted' ? 'Đã bật thông báo trên máy này: khi trang đang mở ở thẻ khác, việc mới giao sẽ hiện thông báo.' : 'Trình duyệt chưa cho phép thông báo; thông báo vẫn hiện trong chuông.', kq === 'granted'); }).catch(() => {});
+    return;
+  }
   if (event.target.closest('[data-resync]')) { event.target.closest('[data-resync]').disabled = true; resync().catch(err => notify(err.message)); return; }
   if (event.target.closest('[data-backup]')) { backup(); return; }
 });

@@ -1,6 +1,6 @@
-import { phases, isOpen, isPending, proposedDeadline, completion, completionLabels, progressOf, roleNames, addDays, gio, nhanSanPham, timSanPham, dinhMuc, tachSanPham, quanTriChung, nhanViec } from './workflow.mjs?v=15.6';
-import { actionsFor, isOwner } from './model.mjs?v=15.6';
-import { icon, sticker, art } from './icons.mjs?v=15.6';
+import { phases, isOpen, isPending, proposedDeadline, completion, completionLabels, progressOf, roleNames, addDays, gio, nhanSanPham, timSanPham, dinhMuc, tachSanPham, quanTriChung, nhanViec, congDoan, thoiLuong, khoang, TRANG_THAI_PHAN, tomTatPhoiHop, chuaNhanViec } from './workflow.mjs?v=15.7';
+import { actionsFor, isOwner, isPartner } from './model.mjs?v=15.7';
+import { icon, sticker, art } from './icons.mjs?v=15.7';
 export const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const attr = (key, value) => value ? ' ' + key : '';
 const option = (v, label, selected) => `<option value="${e(v)}"${attr('selected', v === selected)}>${e(label)}</option>`;
@@ -31,6 +31,40 @@ const progressCell = task => {
   return value === null ? '—' : `<span class="task-progress"><progress value="${value}" max="100" aria-label="Tiến độ ${value}%">${value}%</progress><strong>${value}%</strong></span>`;
 };
 const title = (hint, heading, action = '') => `<div class="title"><div><div class="eyebrow">${hint}</div><h1>${heading}</h1></div>${action}</div>`;
+// ---- v15.7: vùng danh sách riêng – mặc định 10 nhiệm vụ mỗi trang, góc dưới bên phải chọn 10/20/30/40/50; danh sách cuộn trong vùng ----
+export const CO_TRANG = [10, 20, 30, 40, 50];
+export function phanTrang(query, total) {
+  const so = CO_TRANG.includes(Number(query.get('so'))) ? Number(query.get('so')) : 10;
+  const max = Math.max(1, Math.ceil(total / so));
+  const trang = Math.min(max, Math.max(1, Number.parseInt(query.get('trang') || '1', 10) || 1));
+  return { so, trang, max, tu: (trang - 1) * so, den: Math.min(total, trang * so) };
+}
+// Số trang hiện: 1 … 4 5 6 … 9
+function soTrang(p) {
+  const out = [];
+  for (let n = 1; n <= p.max; n++) if (n === 1 || n === p.max || Math.abs(n - p.trang) <= 1) out.push(n); else if (out[out.length - 1] !== '…') out.push('…');
+  return out;
+}
+// den(trang, so) → đường dẫn; noiDung: bảng (đã cắt theo trang)
+function vungDanhSach(noiDung, total, p, den, ten = 'nhiệm vụ') {
+  const nutTrang = p.max > 1 ? `<nav class="phan-trang" aria-label="Chuyển trang">${p.trang > 1 ? `<a class="trang-nut" href="${e(den(p.trang - 1, p.so))}" aria-label="Trang trước" title="Trang trước">${icon('left')}</a>` : `<span class="trang-nut is-off" aria-hidden="true">${icon('left')}</span>`}${soTrang(p).map(n => n === '…' ? '<span class="trang-cach">…</span>' : `<a class="trang-nut${n === p.trang ? ' is-active' : ''}" href="${e(den(n, p.so))}"${n === p.trang ? ' aria-current="page"' : ''} aria-label="Trang ${n}">${n}</a>`).join('')}${p.trang < p.max ? `<a class="trang-nut" href="${e(den(p.trang + 1, p.so))}" aria-label="Trang sau" title="Trang sau">${icon('right')}</a>` : `<span class="trang-nut is-off" aria-hidden="true">${icon('right')}</span>`}</nav>` : '<span class="phan-trang-trong"></span>';
+  return `<div class="vung-ds"><div class="vung-ds-dau">${icon('list')}<span>Hiển thị <b>${total ? p.tu + 1 : 0}–${p.den}</b> trên <b>${total}</b> ${ten}</span>${p.max > 1 ? `<span class="vung-ds-trang">Trang ${p.trang}/${p.max}</span>` : ''}</div>` +
+    `<div class="vung-ds-than" tabindex="0" role="region" aria-label="Danh sách ${ten}, cuộn trong vùng">${noiDung}</div>` +
+    `<div class="vung-ds-chan">${nutTrang}<div class="so-dong" role="group" aria-label="Số ${ten} mỗi trang"><span>Mỗi trang</span>${CO_TRANG.map(n => `<a class="so-dong-nut${n === p.so ? ' is-active' : ''}" href="${e(den(1, n))}"${n === p.so ? ' aria-current="true"' : ''} title="Hiển thị ${n} ${ten} mỗi trang">${n}</a>`).join('')}</div></div></div>`;
+}
+// ---- v15.7: mốc thời gian theo công đoạn ----
+const lucMs = ms => ms == null ? '—' : new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(ms));
+const sau = (a, b, chu = '') => { const d = thoiLuong(khoang(a, b)); return d ? '<small class="moc-sau">' + e(chu + d) + '</small>' : ''; };
+const toneTT = { chua: 'gray', cu: 'blue', khong: 'gray', dang: 'blue', tra: 'red', xong: 'purple', duyet: 'green' };
+const ttPhan = k => `<span class="tag ${toneTT[k]}">${e(TRANG_THAI_PHAN[k])}</span>`;
+// Dòng nhỏ dưới tên việc (quản lý xem toàn bộ nhiệm vụ): tình hình phối hợp
+const phoiHopNho = t => {
+  const s = tomTatPhoiHop(t);
+  if (!s || !isPending(t.phase)) return '';
+  return `<small class="ph-nho">${icon('users')}Phối hợp ${s.xong}/${s.tong} xong${s.choDuyet ? ' · ' + s.choDuyet + ' chờ chủ trì duyệt' : ''}${s.tra ? ' · ' + s.tra + ' bị trả lại' : ''}</small>`;
+};
+// Thời gian chủ trì thực hiện: từ khi giao đến khi báo hoàn thành (giờ máy chủ; việc cũ lấy theo lịch sử)
+const thoiGianChuTri = t => { const ct = congDoan(t).chuTri, d = thoiLuong(khoang(ct?.giao, ct?.xong)); return d ? `<small class="moc-sau">Chủ trì: ${e(d)}</small>` : ''; };
 // Khung trong: danh sach trong dung tranh khay rong; ket qua tim kiem khong thay giu nhan dan kinh lup.
 const empty = (text, symbol = 'inbox') => `<div class="empty">${symbol === 'search' ? sticker(symbol) : art('anh-trong', 'empty-art', true)}<p>${text}</p></div>`;
 // Tieu de trang co tranh minh hoa ben trai (Bao cao, Quan tri).
@@ -94,7 +128,7 @@ function home(c) {
   const all = c.tasks;
   const scope = c.scope || all;
   const query = new URLSearchParams(c.query);
-  query.delete('page');
+  query.delete('page'); query.delete('trang');
   const isBoard = query.get('view') === 'board';
   const layoutLink = (mode, status = query.get('status')) => {
     const choice = new URLSearchParams(query);
@@ -102,16 +136,14 @@ function home(c) {
     if (status) choice.set('status', status); else choice.delete('status');
     return '/?' + choice;
   };
-  const pageSize = 30;
-  const max = Math.max(1, Math.ceil(all.length / pageSize));
-  const page = Math.min(max, Math.max(1, Number.parseInt(c.query.get('page') || '1', 10) || 1));
-  const cards = [['Chờ giao việc', 'Chờ giao việc', 'blue', 'inbox'], ['Chờ duyệt', 'Chờ duyệt', 'purple', 'send'], ['Sắp đến hạn', 'Sắp đến hạn', 'amber', 'clock'], ['Đến hạn hôm nay', 'Đến hạn hôm nay', 'amber', 'calendar'], ['Quá hạn', 'Quá hạn', 'red', 'alert'], ['Đúng hạn', 'Hoàn thành đúng hạn', 'green', 'check']];
+  const pg = phanTrang(c.query, all.length);
+  const cards =[['Chờ giao việc', 'Chờ giao việc', 'blue', 'inbox'], ['Chờ duyệt', 'Chờ duyệt', 'purple', 'send'], ['Sắp đến hạn', 'Sắp đến hạn', 'amber', 'clock'], ['Đến hạn hôm nay', 'Đến hạn hôm nay', 'amber', 'calendar'], ['Quá hạn', 'Quá hạn', 'red', 'alert'], ['Đúng hạn', 'Hoàn thành đúng hạn', 'green', 'check']];
   const cardLink = status => {
     const choice = new URLSearchParams(query);
     if (status && choice.get('status') !== status) choice.set('status', status); else choice.delete('status');
     return '/?' + choice;
   };
-  const pageLink = n => { const q = new URLSearchParams(query); q.set('page', String(n)); return '/?' + q; };
+  const pageLink = (n, so) => { const q = new URLSearchParams(query); q.set('so', String(so)); if (n > 1) q.set('trang', String(n)); return '/?' + q; };
   const moves = (c.canIntake ? link('/task?mode=intake', 'Tiếp nhận nhiệm vụ', 'button primary', 'inbox') : '') +
     (c.canAssign ? link('/?status=' + encodeURIComponent('Chờ giao việc'), 'Hàng chờ giao việc', 'button', 'list') : '');
   return `<section class="hero">${title('ĐIỀU HÀNH NỘI BỘ', 'Theo dõi công việc', '<div class="actions">' + moves + '</div>')}
@@ -127,16 +159,15 @@ function home(c) {
     ${select('Mốc báo cáo', 'by', [['received', 'Ngày tiếp nhận'], ['assigned', 'Ngày giao'], ['deadline', 'Hạn nộp'], ['finished', 'Ngày hoàn thành']].map(([k, v]) => option(k, v, query.get('by') || 'received')).join(''))}
     ${input('Từ ngày', 'from', query.get('from'), 'date')}${input('Đến ngày', 'to', query.get('to'), 'date')}
     ${button('Lọc', 'primary', 'search')}${link('/', 'Xóa lọc', 'button')}</form>
-    ${isBoard ? progressBoard(all, true, () => true) : all.length ? table(['Nhiệm vụ', 'Chủ trì', 'Hạn nộp', 'Trạng thái', 'Tiến độ', 'Ngày hoàn thành', 'Thời gian thực tế'], all.slice((page - 1) * pageSize, page * pageSize).map(t => [
-      `<small>${e(t.id)}</small>${link('/task?id=' + encodeURIComponent(t.id), t.title, 'task-title')}`,
-      e(t.assignee || '—'), stamp(t.deadline), statusCell(t.alert, completion(t), t.phase), progressCell(t), stamp(t.phase === 'done' ? t.finished : ''), elapsed(completion(t)),
-    ])) : empty('Không có nhiệm vụ trong phạm vi bộ lọc.')}
-    ${!isBoard && max > 1 ? `<div class="pagination">${page > 1 ? link(pageLink(page - 1), 'Trang trước', 'button', 'left') : ''}<span>Trang ${page} / ${max}</span>${page < max ? link(pageLink(page + 1), 'Trang sau', 'button', 'right') : ''}</div>` : ''}</section>`;
+    ${isBoard ? progressBoard(all, true, () => true) : all.length ? vungDanhSach(table(['Nhiệm vụ', 'Chủ trì', 'Hạn nộp', 'Trạng thái', 'Tiến độ', 'Ngày hoàn thành', 'Thời gian thực tế'], all.slice(pg.tu, pg.den).map(t => [
+      `<small>${e(t.id)}</small>${link('/task?id=' + encodeURIComponent(t.id), t.title, 'task-title')}${phoiHopNho(t)}`,
+      e(t.assignee || '—'), stamp(t.deadline), statusCell(t.alert, completion(t), t.phase), progressCell(t), stamp(t.phase === 'done' ? t.finished : ''), elapsed(completion(t)) + thoiGianChuTri(t),
+    ])), all.length, pg, pageLink) : empty('Không có nhiệm vụ trong phạm vi bộ lọc.')}</section>`;
 }
 function transaction(c, action, content, label, className = 'primary', options = {}) {
   return `<form method="post" action="/task" class="stack"${options.confirm ? ` data-confirm="${e(options.confirm)}"` : ''}>${hidden('action', action)}${hidden('id', c.task?.id || '')}${hidden('revision', c.task?.revision || 0)}${content}<div>${button(label, className, options.symbol)}</div></form>`;
 }
-const panelIcons = { 'Tiến độ': 'clock', 'Ghi văn bản đầu ra': 'file', 'Lịch sử xử lý': 'history', 'Thông tin văn bản đến': 'inbox', 'Thông tin nhiệm vụ': 'list', 'Duyệt kết quả': 'check', 'Trả bổ sung': 'undo', 'Phân công và hạn nộp': 'users', 'Thông tin giao việc': 'users', 'Cập nhật tiến độ': 'clock', 'Báo tiến độ': 'clock', 'Báo hoàn thành': 'send', 'Đính chính văn bản đầu ra': 'edit', 'Mở lại nhiệm vụ': 'refresh', 'Hủy nhiệm vụ': 'x', 'Kết quả chủ trì báo': 'send' };
+const panelIcons = { 'Phần phối hợp của bạn': 'users', 'Phần phối hợp': 'users', 'Công đoạn và thời gian thực hiện': 'clock', 'Tiến độ': 'clock', 'Ghi văn bản đầu ra': 'file', 'Lịch sử xử lý': 'history', 'Thông tin văn bản đến': 'inbox', 'Thông tin nhiệm vụ': 'list', 'Duyệt kết quả': 'check', 'Trả bổ sung': 'undo', 'Phân công và hạn nộp': 'users', 'Thông tin giao việc': 'users', 'Cập nhật tiến độ': 'clock', 'Báo tiến độ': 'clock', 'Báo hoàn thành': 'send', 'Đính chính văn bản đầu ra': 'edit', 'Mở lại nhiệm vụ': 'refresh', 'Hủy nhiệm vụ': 'x', 'Kết quả chủ trì báo': 'send' };
 const panel = (heading, contents, cls = '') => `<section class="panel inset ${cls}"><h2>${icon(panelIcons[heading])}${heading}</h2>${contents}</section>`;
 function task(c) {
   const t = c.task;
@@ -161,6 +192,11 @@ function task(c) {
   const returnedNote = t.phase === 'returned' ? last.find(h => h.event === 'Trả bổ sung') : null;
   let sections = '';
   if (returnedNote) sections += `<section class="panel inset notice red wide"><h2>${icon('undo')}Kết quả được trả để bổ sung</h2><p>${e(returnedNote.detail)}</p><small>${e(returnedNote.by)} · ${e(dayTime(returnedNote.at))}</small></section>`;
+  // v15.7: việc mới giao cho mình (theo quy trình mới, có mốc giao) → Nhận việc; thời gian tính từ lúc giao
+  const cd = congDoan(t), me = c.user?.name, partner = isPartner(c.user, t);
+  const phMinh = partner ? cd.phoiHop.find(x => x.uid === me) : null;
+  const giaoMinh = owner ? cd.chuTri : phMinh;
+  if (act.receive && chuaNhanViec(t, me)) sections += `<section class="panel inset nhan-viec wide"><h2>${icon('inbox')}Việc mới được giao cho bạn</h2><p>Bạn được giao <b>${owner ? 'chủ trì' : 'phối hợp'}</b> nhiệm vụ này lúc <b>${e(lucMs(giaoMinh.giao))}</b>${t.deadline ? ', hạn nộp <b>' + stamp(t.deadline) + '</b>' : ''}${owner ? '' : ' (chủ trì: ' + e(t.ownerLabel || '—') + ')'}. Bấm <b>Nhận việc</b> để xác nhận đã nhận; thời gian thực hiện tính từ lúc giao đến khi bạn bấm hoàn thành.</p>${transaction(c, 'nhan-viec', '', 'Nhận việc', 'primary', { symbol: 'check' })}</section>`;
   sections += panel('Thông tin nhiệm vụ', `<dl>
       <dt>Trạng thái</dt><dd>${badge(t.alert || phases[t.phase])}</dd>
       <dt>Tiến độ</dt><dd>${progressCell(t)}</dd>
@@ -175,15 +211,43 @@ function task(c) {
       <dt>Ngày hoàn thành</dt><dd>${stamp(t.phase === 'done' ? t.finished : '')}</dd>
       ${result ? `<dt>Thời gian thực tế</dt><dd>${elapsed(result)}</dd><dt>So với hạn giao</dt><dd>${e(variance(result) || '—')}</dd>` : ''}
       ${t.output ? `<dt>Văn bản đầu ra</dt><dd><strong>${e(t.output.number)}</strong> · ${stamp(t.output.issued)}<br>${e(t.output.title)}${t.output.url ? '<br>' + outLink(t.output.url, 'Mở văn bản') : ''}</dd>` : ''}</dl>`);
+  // v15.7: phần phối hợp của người đang xem (người phối hợp): trạng thái, mốc thời gian, báo hoàn thành phần phối hợp
+  if (phMinh && t.phase !== 'cancelled') {
+    const k = phMinh.trangThai;
+    let body = (k === 'tra' ? `<div class="ph-tra">${icon('undo')}<div><b>Chủ trì trả lại, cần bổ sung:</b><p>${e(phMinh.tra)}</p></div></div>` : '') +
+      `<p class="ph-trang-thai">${ttPhan(k)}</p><dl class="moc-dl"><dt>Giao việc</dt><dd>${e(lucMs(phMinh.giao))}</dd><dt>Nhận việc</dt><dd>${e(lucMs(phMinh.nhan))}${sau(phMinh.giao, phMinh.nhan, 'sau ')}</dd>` +
+      `<dt>Hoàn thành</dt><dd>${e(lucMs(phMinh.xong))}${sau(phMinh.giao, phMinh.xong, 'thực hiện ')}</dd>${phMinh.duyet ? `<dt>Chủ trì duyệt</dt><dd>${e(lucMs(phMinh.duyet))}${sau(phMinh.xong, phMinh.duyet, 'sau ')}</dd>` : ''}</dl>` +
+      (phMinh.ketQua && k !== 'tra' ? `<p class="ph-ket-qua"><b>Kết quả đã báo:</b> ${e(phMinh.ketQua)}</p>` : '');
+    if (act.partDone) body += `<p class="muted">Làm xong phần việc được giao thì ghi kết quả và bấm <b>Hoàn thành phần phối hợp</b>: phần việc chuyển lên người chủ trì (${e(t.ownerLabel || '—')}) xem và duyệt.</p>` + transaction(c, 'xong-phoi-hop',
+      area('Kết quả phần phối hợp: nội dung đã làm, số văn bản hoặc liên kết sản phẩm', 'ketQua', value('xong-phoi-hop', 'ketQua', phMinh.ketQua || ''), true, ' maxlength="1500"'),
+      'Hoàn thành phần phối hợp', 'primary', { symbol: 'send', confirm: 'Báo hoàn thành phần phối hợp? Phần việc chuyển lên người chủ trì xem và duyệt.' });
+    else if (k === 'xong') body += `<p class="muted">Đã chuyển lên người chủ trì ${e(t.ownerLabel || '')} xem và duyệt.</p>`;
+    else if (!isOpen(t.phase) && k !== 'duyet') body += `<p class="muted">Nhiệm vụ ${t.phase === 'done' ? 'đã hoàn thành' : 'đang ở bước ' + e((phases[t.phase] || t.phase).toLowerCase())}, không cần báo thêm phần phối hợp.</p>`;
+    sections += panel('Phần phối hợp của bạn', body);
+  }
   if (t.submission && ['submitted', 'returned', 'done'].includes(t.phase)) sections += panel('Kết quả chủ trì báo', `<dl><dt>Ngày hoàn thành</dt><dd>${stamp(t.submission.at)}</dd><dt>Người báo</dt><dd>${e(t.submission.by)}</dd><dt>Tóm tắt</dt><dd>${e(tachSanPham(t.submission.note)[0] || '—')}</dd><dt>Sản phẩm</dt><dd>${t.submission.url ? outLink(t.submission.url, 'Mở sản phẩm') : e(tachSanPham(t.submission.note)[1] || '— (Văn thư điền số văn bản khi duyệt)')}</dd></dl>${t.phase === 'submitted' ? '<p class="muted">Văn thư xem lại sản phẩm và duyệt: đạt thì ghi văn bản đầu ra để hoàn thành; chưa đạt thì trả bổ sung cho người chủ trì.</p>' : ''}`);
   if (act.report) sections += panel('Báo tiến độ', '<p class="muted">Cập nhật tỷ lệ hoàn thành và vướng mắc (nếu có). Tỷ lệ hiện trên Bảng phân công, ghi chú lưu trong lịch sử.</p>' + transaction(c, 'report',
     input('Tiến độ thực hiện (0–99%)', 'progress', value('report', 'progress', t.progress ?? ''), 'number', true, ' min="0" max="99"') +
     area('Kết quả đạt được, vướng mắc hoặc đề xuất', 'progressNote', value('report', 'progressNote', ''), false, ' maxlength="1000"'), 'Lưu tiến độ', 'primary', { symbol: 'clock' }));
-  if (act.submit) sections += panel('Báo hoàn thành', '<p class="muted">Khi sản phẩm đã xong, báo hoàn thành để Văn thư xem lại sản phẩm và duyệt: đạt thì ghi văn bản đầu ra, chưa đạt thì trả bổ sung. Ô Sản phẩm ghi số, tên văn bản hoặc dán liên kết; chưa có thì để trống, Văn thư điền số văn bản khi duyệt.</p>' + transaction(c, 'submit',
+  // v15.7: người chủ trì xem, duyệt hoặc trả lại phần phối hợp đã báo hoàn thành
+  if (owner && cd.phoiHop.some(ph => ph.trangThai !== 'khong') && t.phase !== 'cancelled') {
+    const dongPH = cd.phoiHop.map(ph => {
+      const cho = ph.trangThai === 'xong' && act.reviewPart;
+      const lyDo = submitting?.get('action') === 'tra-phoi-hop' && submitting.get('partner') === ph.uid ? submitting.get('reason') : '';
+      return `<li class="ph-dong ${toneTT[ph.trangThai]}"><div class="ph-dau"><b>${e(ph.label)}</b>${ttPhan(ph.trangThai)}</div>` +
+        `<small>Giao ${e(lucMs(ph.giao))} · Nhận ${e(lucMs(ph.nhan))}${ph.xong ? ' · Hoàn thành ' + e(lucMs(ph.xong)) + (thoiLuong(khoang(ph.giao, ph.xong)) ? ' (' + e(thoiLuong(khoang(ph.giao, ph.xong))) + ' từ khi giao)' : '') : ''}${ph.duyet ? ' · Duyệt ' + e(lucMs(ph.duyet)) : ''}</small>` +
+        (ph.ketQua ? `<p class="ph-ket-qua">${e(ph.ketQua)}</p>` : '') + (ph.trangThai === 'tra' ? `<p class="ph-tra-nho">${icon('undo')}Đã trả lại: ${e(ph.tra)}</p>` : '') +
+        (cho ? `<div class="ph-duyet">${transaction(c, 'duyet-phoi-hop', hidden('partner', ph.uid), 'Duyệt phần phối hợp', 'primary', { symbol: 'check' })}<details class="ph-tra-lai"${lyDo ? ' open' : ''}><summary>${icon('undo')}Trả lại để bổ sung</summary>${transaction(c, 'tra-phoi-hop', hidden('partner', ph.uid) + area('Nội dung cần bổ sung', 'reason', lyDo, true, ' maxlength="1000"'), 'Trả lại phần phối hợp', 'danger', { symbol: 'undo', confirm: 'Trả lại phần phối hợp này để người phối hợp bổ sung?' })}</details></div>` : '') + '</li>';
+    }).join('');
+    sections += panel('Phần phối hợp', `<p class="muted">Người phối hợp báo hoàn thành phần việc thì chuyển lên đây để bạn xem và duyệt; chưa đạt thì trả lại để bổ sung. Duyệt xong các phần phối hợp, bạn hoàn thiện sản phẩm rồi Báo hoàn thành nhiệm vụ.</p><ul class="ph-ds">${dongPH}</ul>`, 'wide');
+  }
+  const tomTat = tomTatPhoiHop(t), chuaXongPH = tomTat ? tomTat.tong - tomTat.xong : 0, choDuyetPH = tomTat?.choDuyet || 0;
+  const canhBaoPH = chuaXongPH || choDuyetPH ? 'Còn ' + [chuaXongPH ? chuaXongPH + ' phần phối hợp chưa hoàn thành' : '', choDuyetPH ? choDuyetPH + ' phần phối hợp chờ bạn duyệt' : ''].filter(Boolean).join(', ') + '.' : '';
+  if (act.submit) sections += panel('Báo hoàn thành', (canhBaoPH ? `<p class="canh-bao-ph">${icon('alert')}${e(canhBaoPH)}</p>` : '') + '<p class="muted">Khi sản phẩm đã xong, báo hoàn thành để Văn thư xem lại sản phẩm và duyệt: đạt thì ghi văn bản đầu ra, chưa đạt thì trả bổ sung. Ô Sản phẩm ghi số, tên văn bản hoặc dán liên kết; chưa có thì để trống, Văn thư điền số văn bản khi duyệt.</p>' + transaction(c, 'submit',
     input('Ngày hoàn thành sản phẩm', 'submittedAt', value('submit', 'submittedAt', c.today), 'date', true, ' max="' + e(c.today) + '" min="' + e(t.assigned) + '"') +
     area('Tóm tắt kết quả', 'submitNote', value('submit', 'submitNote', ''), false, ' maxlength="2000"') +
     input('Sản phẩm: số, tên văn bản hoặc liên kết (Drive, văn bản điện tử…), nếu có', 'submitUrl', value('submit', 'submitUrl', ''), 'text', false, ' maxlength="1000" placeholder="Ví dụ: Tờ trình số … hoặc https://… (để trống nếu chưa có)"'),
-    'Báo hoàn thành', 'primary', { symbol: 'send', confirm: 'Báo hoàn thành nhiệm vụ này? Việc chuyển sang Chờ duyệt, Văn thư sẽ xem lại sản phẩm và duyệt.' }));
+    'Báo hoàn thành', 'primary', { symbol: 'send', confirm: (canhBaoPH ? canhBaoPH + ' Vẫn báo hoàn thành nhiệm vụ? ' : 'Báo hoàn thành nhiệm vụ này? ') + 'Việc chuyển sang Chờ duyệt, Văn thư sẽ xem lại sản phẩm và duyệt.' }));
   if (act.assign) {
     const current = (key, fallback = t?.[key]) => value('assign', key, fallback);
     const suggestion = t.phase === 'intake' && c.catalog.products.find(p => p.code === t.suggested);
@@ -224,6 +288,21 @@ function task(c) {
     input('Tiến độ sau khi mở lại (0–99%)', 'progress', value('reopen', 'progress', 90), 'number', true, ' min="0" max="99"') + area('Lý do mở lại', 'reason', value('reopen', 'reason', ''), true, ' maxlength="1000"'),
     'Mở lại', 'danger', { symbol: 'refresh', confirm: 'Mở lại nhiệm vụ đã hoàn thành?' }));
   if (act.cancel) sections += `<details class="panel inset danger-zone"><summary>${icon('x')}Hủy nhiệm vụ</summary><p class="muted">Dùng khi nhập trùng hoặc nhiệm vụ không còn thực hiện. Hồ sơ vẫn lưu trong hệ thống, việc được gỡ khỏi Bảng phân công.</p>${transaction(c, 'cancel', area('Lý do hủy', 'reason', value('cancel', 'reason', ''), true, ' maxlength="1000"'), 'Hủy nhiệm vụ', 'danger', { symbol: 'x', confirm: 'Hủy nhiệm vụ này? Việc sẽ bị gỡ khỏi Bảng phân công.' })}</details>`;
+  // v15.7: công đoạn và thời gian thực hiện – từ khi giao, nhận việc đến khi thao tác hoàn thành
+  const ct = cd.chuTri, dongCD = [];
+  if (cd.tiepNhan != null) dongCD.push(['<b>Tiếp nhận văn bản</b>', e(cd.tiepNhanBoi || 'Văn thư'), '—', '—', e(lucMs(cd.tiepNhan)), '—', '<span class="tag green">Đã tiếp nhận</span>']);
+  if (cd.giao != null) dongCD.push(['<b>Giao việc</b>', e(cd.giaoBoi || 'Trưởng ban'), '—', '—', e(lucMs(cd.giao)), thoiLuong(khoang(cd.tiepNhan, cd.giao)) ? e('sau tiếp nhận ' + thoiLuong(khoang(cd.tiepNhan, cd.giao))) : '—', '<span class="tag green">Đã giao</span>']);
+  if (ct) {
+    const ttCT = ct.xong != null ? (t.phase === 'done' ? '<span class="tag green">Đã hoàn thành</span>' : '<span class="tag purple">Đã báo hoàn thành</span>') : ct.nhan != null || (isOpen(t.phase) && !ct.moiGiao) ? '<span class="tag blue">Đang thực hiện</span>' : isOpen(t.phase) ? '<span class="tag gray">Chưa nhận việc</span>' : '—';
+    dongCD.push(['<b>Chủ trì</b>', e(ct.label), e(lucMs(ct.giao)), e(lucMs(ct.nhan)) + (ct.nhanTuDong ? ' <small>(thao tác đầu tiên)</small>' : '') + sau(ct.giao, ct.nhan, 'sau '), e(lucMs(ct.xong)), e(thoiLuong(khoang(ct.giao, ct.xong)) || '—'), ttCT]);
+  }
+  for (const ph of cd.phoiHop) dongCD.push(['<b>Phối hợp</b>', e(ph.label), e(lucMs(ph.giao)), e(lucMs(ph.nhan)) + sau(ph.giao, ph.nhan, 'sau '), e(lucMs(ph.xong)), e(thoiLuong(khoang(ph.giao, ph.xong)) || '—') + (ph.duyet ? sau(ph.xong, ph.duyet, 'chủ trì duyệt sau ') : ''), ttPhan(ph.trangThai)]);
+  if (t.phase === 'done') dongCD.push(['<b>Văn thư duyệt, ghi văn bản</b>', e(cd.hoanThanhBoi || 'Văn thư'), '—', '—', e(lucMs(cd.hoanThanh)), ct?.daBao && thoiLuong(khoang(ct.xong, cd.hoanThanh)) ? e('sau khi chủ trì báo ' + thoiLuong(khoang(ct.xong, cd.hoanThanh))) : '—', '<span class="tag green">Đã ghi văn bản</span>']);
+  const coMoc = [cd.tiepNhan, cd.giao, ct?.giao, ct?.nhan, ct?.xong, cd.hoanThanh, ...cd.phoiHop.flatMap(x => [x.giao, x.nhan, x.xong])].some(v => v != null);
+  const tongTG = t.phase === 'done' ? thoiLuong(khoang(cd.giao ?? ct?.giao, cd.hoanThanh)) : '';
+  if (coMoc) sections += panel('Công đoạn và thời gian thực hiện', table(['Công đoạn', 'Người thực hiện', 'Giao', 'Nhận việc', 'Hoàn thành', 'Thời gian thực hiện', 'Tình trạng'], dongCD, 'moc-bang') +
+    (tongTG ? `<p class="moc-tong">${icon('clock')}Tổng thời gian từ giao việc đến hoàn thành: <b>${e(tongTG)}</b></p>` : '') +
+    '<p class="muted moc-ghi-chu">Thời gian thực hiện tính từ lúc giao đến lúc bấm hoàn thành, theo giờ máy chủ; việc giao trước phiên bản 15.7 lấy mốc theo lịch sử xử lý.</p>', 'wide');
   sections += panel('Lịch sử xử lý', t.history?.length ? `<ol class="timeline">${last.map(h => `<li><strong>${e(h.event)}</strong><small>${e(dayTime(h.at))} · ${e(h.by)}</small>${h.detail ? '<p>' + e(h.detail) + '</p>' : ''}</li>`).join('')}</ol>` : empty('Chưa có thao tác trên website.'));
   const back = c.managed ? link('/', 'Về danh sách', 'button', 'left') : link('/mine', 'Về việc của tôi', 'button', 'left');
   return title(e(t.id) + (t.phase === 'cancelled' ? ' · ĐÃ HỦY' : ''), e(t.title), back) + `<div class="details">${sections}</div>`;
@@ -251,7 +330,7 @@ function insights(rows, url) {
   const groups = k => Array.from(rows.reduce((m, t) => m.set(t[k], (m.get(t[k]) || 0) + 1), new Map())).filter(([k]) => k).sort((a, b) => b[1] - a[1]);
   const states = groups('alert'), owners = groups('owner');
   const bars = (items, key) => items.map(([label, n], i) => '<a class="vizBar" href="' + linkTo(key, label) + '" style="--size:' + 100 * n / rows.length + '%;--ink:' + (key === 'owner' ? '#396995' : /Trễ|Quá|Trả/.test(label) ? '#bc3348' : /Vượt|đúng hạn/.test(label) ? '#18816d' : /duyệt/.test(label) ? '#6a4c9c' : /Đã giao|Đang thực hiện/.test(label) ? '#396995' : '#bf821d') + ';--delay:' + Math.min(i * 55, 400) + 'ms"><span>' + e(label) + '</span><b>' + n + '</b><i></i></a>').join('');
-  return '<section class="insights" aria-label="Phân tích phân công"><div class="vizIntro"><div><small>GÓC ĐIỀU HÀNH</small><h2>' + rows.length + ' nhiệm vụ</h2>' + (['status', 'owner', 'q'].some(k => new URLSearchParams(url.search).get(k)) ? '<a style="color:#ffdf95" href="/cong-khai">Xóa bộ lọc</a>' : '') + '<p>' + (rows.length ? 'Chọn một thanh để lọc bảng phía dưới.' : 'Chọn kỳ khác hoặc chờ Trưởng ban giao nhiệm vụ.') + '</p></div><img alt="" src="/bo-cong-viec.svg?v=15.6" width="1060" height="830" loading="lazy"></div><div><h3>Tình hình xử lý</h3>' + bars(states, 'status') + (rows.length ? '' : '<p>Chưa có kết quả trong bộ lọc.</p>') + '</div><div><h3>Khối lượng theo chủ trì</h3>' + bars(owners, 'owner') + (rows.length ? '' : '<p>Biểu đồ sẽ xuất hiện khi có phân công.</p>') + '</div></section>';
+  return '<section class="insights" aria-label="Phân tích phân công"><div class="vizIntro"><div><small>GÓC ĐIỀU HÀNH</small><h2>' + rows.length + ' nhiệm vụ</h2>' + (['status', 'owner', 'q'].some(k => new URLSearchParams(url.search).get(k)) ? '<a style="color:#ffdf95" href="/cong-khai">Xóa bộ lọc</a>' : '') + '<p>' + (rows.length ? 'Chọn một thanh để lọc bảng phía dưới.' : 'Chọn kỳ khác hoặc chờ Trưởng ban giao nhiệm vụ.') + '</p></div><img alt="" src="/bo-cong-viec.svg?v=15.7" width="1060" height="830" loading="lazy"></div><div><h3>Tình hình xử lý</h3>' + bars(states, 'status') + (rows.length ? '' : '<p>Chưa có kết quả trong bộ lọc.</p>') + '</div><div><h3>Khối lượng theo chủ trì</h3>' + bars(owners, 'owner') + (rows.length ? '' : '<p>Biểu đồ sẽ xuất hiện khi có phân công.</p>') + '</div></section>';
 }
 function publicBoard(c) {
   const q = c.query.get('q');
@@ -271,6 +350,9 @@ function publicBoard(c) {
     return '/cong-khai' + (search ? '?' + search : '');
   };
   const canOpen = t => c.managed || t.ownerId === c.user.name || (t.partnerIds || []).includes(c.user.name);
+  // v15.7: phân trang trong vùng danh sách riêng (giữ bộ lọc đang chọn)
+  const pg = phanTrang(c.query, c.tasks.length);
+  const trangLink = (n, so) => { const p = new URLSearchParams(c.query); p.set('so', String(so)); if (n > 1) p.set('trang', String(n)); else p.delete('trang'); return '/cong-khai?' + p; };
   const periods = [['all', 'Tất cả'], ['week', 'Tuần'], ['month', 'Tháng'], ['year', 'Năm']];
   const periodLinks = periods.map(([kind, label]) => link(boardLink(kind, period.date), label, 'quick-filter' + (period.kind === kind ? ' is-active' : ''), null, period.kind === kind)).join('');
   const navigator = scoped ? `<div class="period-nav">${link(boardLink(period.kind, period.previous), 'Kỳ trước', 'button', 'left')}<strong>${stamp(period.from)} – ${stamp(period.to)}</strong>${link(boardLink(period.kind, period.next), 'Kỳ sau', 'button', 'right')}${link(boardLink(period.kind, c.today), 'Kỳ hiện tại', 'button')}</div>` : '';
@@ -284,10 +366,10 @@ function publicBoard(c) {
     <div class="period-bar"><nav aria-label="Kỳ theo ngày giao">${periodLinks}</nav>${navigator}</div>
     <div class="quick-filters" aria-label="Lọc nhanh theo trạng thái">${statusLinks}</div>
     <form class="filters" action="/cong-khai">${isBoard ? hidden('view', 'board') : ''}${status ? hidden('status', status) : ''}${owner ? hidden('owner', owner) : ''}${scoped ? hidden('period', period.kind) : ''}${input('Tìm nhiệm vụ, người thực hiện hoặc sản phẩm', 'q', q)}${scoped ? input('Chọn ngày trong kỳ', 'date', period.date, 'date', true) : ''}${button(scoped ? 'Áp dụng' : 'Tìm', 'primary', 'search')}${q || status || owner ? link(boardLink(period.kind, period.date, '', ''), 'Xóa bộ lọc', 'button') : ''}</form>
-    ${isBoard ? progressBoard(c.tasks, false, canOpen) : c.tasks.length ? table(['Nhiệm vụ', 'Chủ trì', 'Phối hợp', 'Ngày giao', 'Hạn nộp', 'Trạng thái', 'Tiến độ', 'Hoàn thành', 'Thời gian thực tế', 'Sản phẩm đầu ra'], c.tasks.map(t => [
+    ${isBoard ? progressBoard(c.tasks, false, canOpen) : c.tasks.length ? vungDanhSach(table(['Nhiệm vụ', 'Chủ trì', 'Phối hợp', 'Ngày giao', 'Hạn nộp', 'Trạng thái', 'Tiến độ', 'Hoàn thành', 'Thời gian thực tế', 'Sản phẩm đầu ra'], c.tasks.slice(pg.tu, pg.den).map(t => [
       '<small>' + e(t.id) + '</small>' + (canOpen(t) ? link('/task?id=' + encodeURIComponent(t.id), t.title, 'task-title') : '<strong class="task-title">' + e(t.title) + '</strong>'), e(t.owner), e(t.partners || '—'),
       stamp(t.assigned), stamp(t.deadline), statusCell(t.alert, t.completion, t.phase), progressCell(t), stamp(t.finished), elapsed(t.completion), t.output ? e(t.output.number) + '<br>' + e(t.output.title) : '—'
-    ])) : empty(q || status ? 'Không tìm thấy nhiệm vụ phù hợp.' : scoped ? 'Chưa có nhiệm vụ đã giao trong kỳ này.' : 'Chưa có nhiệm vụ đã giao.', q || status ? 'search' : 'list')}</section>`;
+    ])), c.tasks.length, pg, trangLink) : empty(q || status ? 'Không tìm thấy nhiệm vụ phù hợp.' : scoped ? 'Chưa có nhiệm vụ đã giao trong kỳ này.' : 'Chưa có nhiệm vụ đã giao.', q || status ? 'search' : 'list')}</section>`;
 }
 function calendar(c) {
   const month = /^\d{4}-\d{2}$/.test(c.query.get('thang') || '') ? c.query.get('thang') : c.today.slice(0, 7);
@@ -322,22 +404,25 @@ function workload(tasks, query) {
   const people = new Map();
   for (const task of tasks) {
     if (!task.owner) continue;
-    const row = people.get(task.owner) || { owner: task.assignee, total: 0, open: 0, late: 0, done: 0, review: 0, minutes: 0 };
+    const row = people.get(task.owner) || { owner: task.assignee, total: 0, open: 0, late: 0, done: 0, review: 0, minutes: 0, tg: 0, soTG: 0 };
     row.total++;
     if (task.phase === 'done') row.done++;
     else if (task.phase === 'submitted') row.review++;
     else row.open++;
     if (task.alert === 'Quá hạn') row.late++;
     if (task.minutes != null) row.minutes += task.minutes * task.quantity;
+    // v15.7: thời gian chủ trì thực hiện (từ khi giao đến khi báo hoàn thành)
+    const ct = congDoan(task).chuTri, d = khoang(ct?.giao, ct?.xong);
+    if (d != null) { row.tg += d; row.soTG++; }
     people.set(task.owner, row);
   }
   if (!people.size) return '';
   const number = new Intl.NumberFormat('vi-VN');
-  return panel('Khối lượng theo người chủ trì', table(['Chủ trì', 'Tổng việc', 'Đang làm', 'Chờ duyệt', 'Đang quá hạn', 'Đã hoàn thành', 'Giờ định mức'],
+  return panel('Khối lượng theo người chủ trì', table(['Chủ trì', 'Tổng việc', 'Đang làm', 'Chờ duyệt', 'Đang quá hạn', 'Đã hoàn thành', 'Giờ định mức', 'Thời gian thực hiện bình quân'],
     [...people].sort(([, a], [, b]) => b.total - a.total || a.owner.localeCompare(b.owner, 'vi')).map(([id, row]) => {
       const filter = new URLSearchParams(query);
       filter.set('person', id);
-      return [link('/bao-cao?' + filter, row.owner), row.total, row.open, row.review, row.late, row.done, number.format(Math.round(row.minutes / 6) / 10)];
+      return [link('/bao-cao?' + filter, row.owner), row.total, row.open, row.review, row.late, row.done, number.format(Math.round(row.minutes / 6) / 10), row.soTG ? e(thoiLuong(row.tg / row.soTG)) + `<small class="moc-sau">${row.soTG} việc đo được</small>` : '—'];
     })));
 }
 function report(c) {
@@ -360,8 +445,8 @@ function report(c) {
     ${select('Trạng thái', 'status', option('', 'Tất cả', query.get('status')) + filters.map(v => option(v, v, query.get('status'))).join(''))}
     ${button('Tổng hợp', 'primary', 'search')}${link('/bao-cao', 'Xóa lọc', 'button')}</form>
     ${c.tasks.length ? table(['Nhiệm vụ', 'Chủ trì', 'Hạn nộp', 'Trạng thái', 'Tiến độ', 'Hoàn thành', 'Thời gian thực tế', 'Sản phẩm đầu ra'], c.tasks.map(t => [
-      link('/task?id=' + encodeURIComponent(t.id), t.title, 'task-title'), e(t.assignee || '—'), stamp(t.deadline), statusCell(t.alert, completion(t), t.phase), progressCell(t),
-      stamp(t.phase === 'done' ? t.finished : ''), elapsed(completion(t)), t.output ? e(t.output.number) + '<br>' + e(t.output.title) : '—'
+      link('/task?id=' + encodeURIComponent(t.id), t.title, 'task-title') + phoiHopNho(t), e(t.assignee || '—'), stamp(t.deadline), statusCell(t.alert, completion(t), t.phase), progressCell(t),
+      stamp(t.phase === 'done' ? t.finished : ''), elapsed(completion(t)) + thoiGianChuTri(t), t.output ? e(t.output.number) + '<br>' + e(t.output.title) : '—'
     ])) : empty('Chưa có nhiệm vụ trong phạm vi báo cáo.', 'file')}</section>`;
 }
 function auditPanel(c) {
@@ -404,14 +489,16 @@ function administration(c) {
 function bell(c) {
   const items = c.alerts || [];
   const fresh = items.filter(a => a.fresh).length;
-  return `<details class="bell"><summary aria-label="Thông báo: ${items.length} mục cần chú ý" title="Việc cần chú ý">${icon('bell')}${items.length ? `<b class="${fresh ? 'fresh' : ''}">${items.length > 99 ? '99+' : items.length}</b>` : ''}</summary><div class="bell-panel"><h3>Việc cần chú ý</h3>${items.length ? `<ul>${items.slice(0, 30).map(a => `<li class="${a.tone}"><a href="${e(a.href)}">${a.fresh ? '<span class="tag green">Mới</span> ' : ''}${e(a.text)}</a>${a.sub ? `<small>${e(a.sub)}</small>` : ''}</li>`).join('')}</ul>` : '<p class="muted">Không có việc cần chú ý.</p>'}<a class="button" href="/mine">${icon('user')}Mở Việc của tôi</a></div></details>`;
+  // v15.7: bật thông báo của trình duyệt (hiện khi có việc mới giao, phần phối hợp chờ duyệt… lúc trang đang mở ở thẻ khác)
+  const may = c.thongBaoMay === 'default' ? `<button type="button" class="bat-thong-bao" data-bat-thong-bao>${icon('bell')}Bật thông báo trên máy này</button>` : c.thongBaoMay === 'denied' ? '<p class="muted bell-ghi-chu">Trình duyệt đang chặn thông báo của trang; thông báo vẫn hiện trong chuông này.</p>' : '';
+  return `<details class="bell"><summary aria-label="Thông báo: ${items.length} mục cần chú ý" title="Việc cần chú ý">${icon('bell')}${items.length ? `<b class="${fresh ? 'fresh' : ''}">${items.length > 99 ? '99+' : items.length}</b>` : ''}</summary><div class="bell-panel"><h3>Việc cần chú ý</h3>${items.length ? `<ul>${items.slice(0, 30).map(a => `<li class="${a.tone}"><a href="${e(a.href)}">${a.fresh ? '<span class="tag green">Mới</span> ' : ''}${e(a.text)}</a>${a.sub ? `<small>${e(a.sub)}</small>` : ''}</li>`).join('')}</ul>` : '<p class="muted">Không có việc cần chú ý.</p>'}${may}<a class="button" href="/mine">${icon('user')}Mở Việc của tôi</a></div></details>`;
 }
 export function render(c) {
   const error = c.error ? `<p role="alert" class="error">${e(c.error)}</p>` : '';
   const notice = c.notice ? `<p role="status" class="notice-line">${icon('check')}${e(c.notice)}</p>` : '';
   if (!c.user) {
-    return `<main class="login"><div class="signin"><div class="signin-brand"><img class="signin-art" src="/bo-cong-viec.svg?v=15.6" alt="" width="1060" height="830" fetchpriority="high"><canvas class="art-pieces" aria-hidden="true"></canvas><div class="brand">${brand}</div><div class="signin-message"><div class="eyebrow">ĐIỀU HÀNH NỘI BỘ</div><h1>Theo dõi <br><em>công việc</em></h1><p class="signin-lead">Tiếp nhận · phân công · báo tiến độ · ghi kết quả · báo cáo</p></div><button type="button" class="motion-control" hidden aria-pressed="false"><span>Tạm dừng chuyển động</span></button></div><div class="signin-body"><div class="signin-form"><div class="login-view"><h2>Đăng nhập</h2><p class="muted">Sử dụng tài khoản nội bộ đã được cấp.</p>${error}${notice}
-    <form class="stack" method="post" action="/login"><label>Tài khoản<span class="input-icon">${icon('user')}<input name="name" autocomplete="username" required placeholder="Tên đăng nhập hoặc email"></span></label><label>Mật khẩu<span class="input-icon">${icon('lock')}<input name="password" type="password" autocomplete="current-password" required></span></label><div class="form-row"><button type="button" class="link-btn" data-recover-open>Quên mật khẩu?</button></div>${button('Đăng nhập', 'primary')}</form></div></div><p class="login-ver">Theo dõi công việc · phiên bản 15.6</p></div></div></main>`;
+    return `<main class="login"><div class="signin"><div class="signin-brand"><img class="signin-art" src="/bo-cong-viec.svg?v=15.7" alt="" width="1060" height="830" fetchpriority="high"><canvas class="art-pieces" aria-hidden="true"></canvas><div class="brand">${brand}</div><div class="signin-message"><div class="eyebrow">ĐIỀU HÀNH NỘI BỘ</div><h1>Theo dõi <br><em>công việc</em></h1><p class="signin-lead">Tiếp nhận · phân công · báo tiến độ · ghi kết quả · báo cáo</p></div><button type="button" class="motion-control" hidden aria-pressed="false"><span>Tạm dừng chuyển động</span></button></div><div class="signin-body"><div class="signin-form"><div class="login-view"><h2>Đăng nhập</h2><p class="muted">Sử dụng tài khoản nội bộ đã được cấp.</p>${error}${notice}
+    <form class="stack" method="post" action="/login"><label>Tài khoản<span class="input-icon">${icon('user')}<input name="name" autocomplete="username" required placeholder="Tên đăng nhập hoặc email"></span></label><label>Mật khẩu<span class="input-icon">${icon('lock')}<input name="password" type="password" autocomplete="current-password" required></span></label><div class="form-row"><button type="button" class="link-btn" data-recover-open>Quên mật khẩu?</button></div>${button('Đăng nhập', 'primary')}</form></div></div><p class="login-ver">Theo dõi công việc · phiên bản 15.7</p></div></div></main>`;
   }
   const manage = c.managed;
   const nav = [
@@ -428,5 +515,5 @@ export function render(c) {
     <div class="session">${bell(c)}<a class="identityLink" href="/profile" title="Hồ sơ cá nhân, đổi mật khẩu">${c.avatar || ''}<span>${e(c.user.label)}<small>${e(c.role)}</small></span></a><form method="post" action="/logout">${button('Thoát', 'logout', 'logout', ' title="Đăng xuất"')}</form></div></div>
     ${c.passwordPending ? `<div class="pw-reminder">${icon('lock')}Bạn chưa đổi mật khẩu ban đầu. <a href="/profile">Đổi ngay</a> để bảo vệ tài khoản.</div>` : ''}</header>`;
   const body = c.page === 'public' ? publicBoard(c) : c.page === 'admin' ? administration(c) : c.page === 'home' ? home(c) : c.page === 'task' ? task(c) : c.page === 'catalog' ? catalog(c) : c.page === 'report' ? report(c) : c.page === 'calendar' ? calendar(c) : '';
-  return `${header}<main>${error}${notice}${body}</main><footer class="site-foot"><span>Ban Xây dựng Đảng · Đảng ủy xã Thạnh Quới</span><span>Theo dõi công việc · phiên bản 15.6</span></footer>`;
+  return `${header}<main>${error}${notice}${body}</main><footer class="site-foot"><span>Ban Xây dựng Đảng · Đảng ủy xã Thạnh Quới</span><span>Theo dõi công việc · phiên bản 15.7</span></footer>`;
 }

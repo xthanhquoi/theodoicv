@@ -367,3 +367,94 @@ table.cards-on-mobile td>:is(.badge,.tag){justify-self:start}
 .sp-chon label small{font-weight:400;color:#6b5f70}
 .sp-chon input[type=search]{-webkit-appearance:none;appearance:none}
 .sp-goi-y{max-height:min(300px,42vh)}
+/* ===== v15.7 (11/12/2026): vung danh sach rieng + phan trang 10/20/30/40/50, nut len dau trang, thong bao viec moi,
+   phan phoi hop + moc thoi gian theo cong doan, moi nut noi bat co vet sang luot qua khi re chuot ===== */
+/* 1. Vung danh sach rieng: mac dinh 10 nhiem vu moi trang; goc duoi ben phai chon 10-50; danh sach cuon trong vung, tieu de cot dinh */
+.vung-ds{margin:4px 20px 20px;border:1px solid #e3d6dd;border-radius:16px;background:#fff;box-shadow:inset 0 1px 0 #fff,0 12px 28px -22px #3a102480;overflow:hidden}
+.vung-ds-dau{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid #eadfe5;background:linear-gradient(180deg,#fcf6f8,#f6ebf0);color:#4a2b3c;font-size:14px}
+.vung-ds-dau .icon{width:18px;height:18px;color:#a71932}
+.vung-ds-dau b{color:#7d1730}
+.vung-ds-trang{margin-left:auto;font-size:13px;color:#6b5f70;font-weight:650}
+.vung-ds-than{max-height:min(68vh,820px);overflow:auto;overscroll-behavior:contain;background:#fff}
+.vung-ds-than:focus-visible{outline:3px solid #e9a3b1;outline-offset:-3px}
+.vung-ds-than .table-wrap{overflow:visible}
+@media(min-width:701px){.vung-ds-than thead th{position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px 0 #e3d6dd}}
+.vung-ds-chan{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid #eadfe5;background:linear-gradient(180deg,#fbf5f8,#f4e8ee)}
+.phan-trang{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.trang-cach{padding:0 2px;color:#8a7f8e;font-weight:700}
+.so-dong{display:flex;align-items:center;gap:5px;margin-left:auto}
+.so-dong>span{font-size:13px;font-weight:700;color:#5c4f63;margin-right:3px}
+.trang-nut,.so-dong-nut{display:inline-grid;place-items:center;min-width:36px;height:36px;padding:0 9px;border-radius:10px;border:1px solid #d9c0ca;background:linear-gradient(180deg,#fff,#f8edf2);color:#5c1830;font-size:14px;font-weight:750;text-decoration:none;box-shadow:inset 0 1px 0 #fff,0 1px 2px #5c18301a,0 5px 12px -9px #5c183099;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease,background .15s ease}
+.trang-nut .icon{width:18px;height:18px}
+.trang-nut:hover,.so-dong-nut:hover{text-decoration:none;transform:translateY(-1px);border-color:#b9536d;background:linear-gradient(180deg,#fff6f9,#f5dce6);box-shadow:inset 0 1px 0 #fff,0 2px 4px #5c183024,0 12px 20px -12px #7d1730b3}
+.trang-nut.is-active,.so-dong-nut.is-active{color:#fff;border-color:#80112a;background:linear-gradient(180deg,#d6445d 0%,#b8233c 46%,#9f1733 54%,#8e112b 100%);box-shadow:inset 0 1px 0 #ffffff5e,0 6px 14px -8px #a3172fd9}
+.trang-nut.is-off{opacity:.38;pointer-events:none;box-shadow:none}
+@media(max-width:700px){.vung-ds{margin:4px 10px 16px}.vung-ds-than{max-height:72vh}.vung-ds-than .table-wrap{padding:10px}.vung-ds-chan{justify-content:center}.so-dong{margin-left:0}.trang-nut,.so-dong-nut{min-width:40px;height:40px}}
+/* 2. Nut Len dau trang: chi mui ten noi bat, hien khi trang hoac vung danh sach da cuon xuong */
+.len-dau{position:fixed;z-index:45;right:max(18px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));width:56px;height:56px;min-height:0;padding:0;border-radius:50%;border:2px solid #ffd88a;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 32% 26%,#f47a8e 0%,#c32a45 48%,#7d0f24 100%);box-shadow:0 0 0 5px #ffd88a38,0 12px 26px -8px #7d0f24d9,inset 0 1px 0 #ffffff80;opacity:0;transform:translateY(18px) scale(.8);pointer-events:none;transition:opacity .25s ease,transform .25s ease,box-shadow .2s ease;cursor:pointer}
+.len-dau.hien{opacity:1;transform:none;pointer-events:auto;animation:lenDauToa 2.6s ease-in-out infinite}
+.len-dau svg{width:30px;height:30px;filter:drop-shadow(0 1px 1px #0006)}
+.len-dau:hover{transform:translateY(-4px);box-shadow:0 0 0 7px #ffd88a59,0 18px 30px -10px #7d0f24f2,inset 0 1px 0 #ffffff80}
+.len-dau:focus-visible{outline:3px solid #ffd88a;outline-offset:3px}
+@keyframes lenDauToa{0%,100%{box-shadow:0 0 0 5px #ffd88a38,0 12px 26px -8px #7d0f24d9,inset 0 1px 0 #ffffff80}50%{box-shadow:0 0 0 11px #ffd88a1f,0 12px 26px -8px #7d0f24d9,inset 0 1px 0 #ffffff80}}
+.refresh-chip{right:auto;left:50%;transform:translateX(-50%)}
+/* 3. Thong bao noi: viec moi giao, phan phoi hop bao xong / bi tra lai / duoc duyet */
+.thong-bao-noi{position:fixed;z-index:60;top:86px;right:16px;display:grid;gap:10px;width:min(370px,calc(100vw - 24px))}
+.tbn{position:relative;display:grid;gap:3px;padding:12px 40px 12px 15px;border-radius:14px;background:linear-gradient(180deg,#fff,#fdf9fb);border:1px solid #e3d6dd;border-left:5px solid #3f6fb5;box-shadow:0 20px 44px -16px #2a102a80,0 2px 6px #2a102a1a;color:#1c2c48;text-decoration:none;animation:tbnVao .38s cubic-bezier(.2,.8,.3,1);transition:opacity .5s ease,transform .5s ease}
+.tbn:hover{text-decoration:none;box-shadow:0 24px 48px -16px #2a102a99,0 2px 6px #2a102a26}
+.tbn b{font-size:13px;letter-spacing:.01em;color:#7d1730}.tbn span{font-size:14.5px;font-weight:650;line-height:1.4;color:#1c2c48}.tbn small{color:#6b5f70;font-size:12.5px}
+.tbn.red{border-left-color:#c9324b}.tbn.purple{border-left-color:#7d5cc0}.tbn.green{border-left-color:#2a9a74}.tbn.blue{border-left-color:#3f6fb5}
+.tbn-di{opacity:0;transform:translateX(30px)}
+button.tbn-dong{position:absolute;top:7px;right:7px;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:0;background:#f3ecf1;color:#5c4f63;font-size:17px;line-height:1;box-shadow:none}
+button.tbn-dong:hover{background:#ead9e2;color:#2a1f2e}
+@keyframes tbnVao{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:none}}
+@media(max-width:700px){.thong-bao-noi{top:auto;bottom:88px;left:12px;right:12px;width:auto}}
+.bat-thong-bao{width:100%;margin:0 0 10px}
+.bell-ghi-chu{font-size:12.5px;margin:0 0 10px}
+/* 4. Nhan viec, phan phoi hop, cong doan va thoi gian thuc hien */
+.nhan-viec{border-color:#b9cfee;background:linear-gradient(135deg,#eef5ff 0%,#fff 70%)}
+.nhan-viec h2{color:#1f4f8f}.nhan-viec h2 .icon{color:#2b62b0}
+.nhan-viec p{margin:6px 0 12px;line-height:1.6}
+.ph-trang-thai{margin:0 0 6px}
+.moc-dl{margin-top:6px}
+.moc-sau{display:block;font-size:12.5px;color:#6b5f70;font-weight:600;margin-top:2px}
+.ph-tra{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:0 0 12px;border:1px solid #f0bcc6;border-radius:12px;background:#fff3f5;color:#7d1730}
+.ph-tra .icon{flex:none;width:20px;height:20px;margin-top:2px}
+.ph-tra p{margin:4px 0 0;white-space:pre-wrap;color:#4a2b3c}
+.ph-ket-qua{margin:10px 0;padding:10px 12px;border-radius:10px;background:#f7f3f9;white-space:pre-wrap;line-height:1.55}
+.ph-ds{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.ph-dong{border:1px solid var(--line);border-left:4px solid #3f6fb5;border-radius:12px;padding:12px 14px;background:linear-gradient(180deg,#fff,#fcfafd)}
+.ph-dong.green{border-left-color:#2a9a74}.ph-dong.purple{border-left-color:#7d5cc0;background:linear-gradient(180deg,#fbf8ff,#fff)}.ph-dong.red{border-left-color:#c9324b}.ph-dong.gray{border-left-color:#a8a0ad}
+.ph-dau{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.ph-dong>small{display:block;color:#5c4f63;line-height:1.5}
+.ph-tra-nho{display:flex;gap:6px;align-items:flex-start;color:#9f2631;font-size:13.5px;margin:6px 0 0}
+.ph-tra-nho .icon{width:16px;height:16px;flex:none;margin-top:2px}
+.ph-duyet{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px;margin-top:10px}
+.ph-duyet>form{margin:0}
+.ph-tra-lai>summary{cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#a3172f;padding:9px 6px;list-style:none}
+.ph-tra-lai>summary::-webkit-details-marker{display:none}
+.ph-tra-lai>summary .icon{width:18px;height:18px}
+.ph-tra-lai[open]{flex-basis:100%}
+.canh-bao-ph{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:#fff6e0;color:#6d4700;font-weight:600;margin:0 0 10px}
+.canh-bao-ph .icon{flex:none;width:18px;height:18px;margin-top:2px}
+.ph-nho{display:flex;align-items:center;gap:5px;margin-top:5px;font-size:12.5px;color:#5b3f91;font-weight:650}
+.ph-nho .icon{width:14px;height:14px;flex:none}
+.moc-bang td:first-child{white-space:nowrap}
+/* dien thoai: dong "sau ... gio" nam ngay duoi moc gio (cot noi dung), khong rot sang cot nhan */
+@media(max-width:700px){table.cards-on-mobile td>.moc-sau{grid-column:2;margin-top:-6px}}
+.moc-tong{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:15px}
+.moc-tong .icon{color:#a71932;width:18px;height:18px}
+.moc-ghi-chu{font-size:12.5px;margin:6px 0 0}
+.inline-form{display:inline-flex;margin:0}
+/* 5. Moi nut giao dien noi bat hon + vet sang luot qua khi re chuot (chay ca khi Windows tat hieu ung chuyen dong) */
+button:where(:not(.link-btn,.eye,.logout,.motion-control,.primary,.danger,.tbn-dong,.len-dau)),.button:where(:not(.primary,.danger)){border-color:#d4b6c2;color:#5c1830;font-weight:700;background:linear-gradient(180deg,#ffffff 0%,#fbf4f7 55%,#f6e8ee 100%);box-shadow:inset 0 1px 0 #fff,0 1px 2px #5c18301f,0 6px 14px -10px #5c183099}
+button:where(:not(.link-btn,.eye,.logout,.motion-control,.primary,.danger,.tbn-dong,.len-dau)) .icon,.button:where(:not(.primary,.danger)) .icon{color:#a71932}
+button:where(:not(.link-btn,.eye,.logout,.motion-control,.primary,.danger,.tbn-dong,.len-dau)):hover,.button:where(:not(.primary,.danger)):hover{border-color:#b9536d;color:#7d1730;background:linear-gradient(180deg,#fff7fa 0%,#f9e6ed 55%,#f2d6e1 100%);box-shadow:inset 0 1px 0 #fff,0 2px 4px #5c183026,0 14px 24px -14px #7d1730bf;transform:translateY(-1px)}
+.quick-filter:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 #fff,0 8px 16px -10px #7d1730a6}
+:is(button,.button,.quick-filter,.trang-nut,.so-dong-nut,.top nav a,.focus-more,.inline-form button):not(.link-btn,.eye,.motion-control,.tbn-dong,.len-dau,.refresh-chip){position:relative;isolation:isolate;overflow:hidden}
+:is(button,.button,.quick-filter,.trang-nut,.so-dong-nut,.top nav a,.focus-more,.inline-form button):not(.link-btn,.eye,.motion-control,.tbn-dong,.len-dau,.refresh-chip)::after{content:"";position:absolute;z-index:-1;top:-25%;bottom:-25%;left:0;width:58%;background:linear-gradient(105deg,transparent 0%,#ffffff00 12%,#fffdf2e6 44%,#ffe3a0b8 52%,#ffffff00 86%,transparent 100%);transform:translateX(-190%) skewX(-20deg);transition:none;pointer-events:none}
+:is(button,.button,.quick-filter,.trang-nut,.so-dong-nut,.top nav a,.focus-more,.inline-form button):not(.link-btn,.eye,.motion-control,.tbn-dong,.len-dau,.refresh-chip):hover::after{transform:translateX(-190%) skewX(-20deg);animation:quetSangTQ .85s cubic-bezier(.25,.7,.3,1)}
+:is(button,.button):disabled::after{display:none}
+@keyframes quetSangTQ{from{transform:translateX(-190%) skewX(-20deg)}to{transform:translateX(340%) skewX(-20deg)}}
+.top nav a:hover{background:linear-gradient(180deg,#ffffff2e,#ffffff12);color:#fff;text-decoration:none}
+@media print{.len-dau,.thong-bao-noi,.vung-ds-chan{display:none!important}.vung-ds-than{max-height:none!important;overflow:visible!important}.vung-ds{border:0;margin:0;box-shadow:none}:is(button,.button,.quick-filter)::after{display:none!important}}
