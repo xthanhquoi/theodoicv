@@ -301,7 +301,7 @@ details.panel>summary>.icon{margin:0 8px 0 4px;color:#a71932;vertical-align:-4px
 button:where(:not(.link-btn,.eye,.logout,.motion-control,.primary,.danger)),.button:where(:not(.primary,.danger)){border-color:#d9d1de;border-radius:10px;color:#36263b;background:linear-gradient(180deg,#fff 0%,#f6f3f8 100%);box-shadow:inset 0 1px 0 #fff,0 1px 2px #2a12260f,0 4px 10px -8px #2a122659;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease}
 button:where(:not(.link-btn,.eye,.logout,.motion-control,.primary,.danger)):hover,.button:where(:not(.primary,.danger)):hover{filter:none;border-color:#c5b6cc;color:#24162a;background:linear-gradient(180deg,#fff 0%,#f0eaf3 100%);box-shadow:inset 0 1px 0 #fff,0 2px 4px #2a12261a,0 10px 18px -12px #2a122673}
 button:where(:not(.link-btn,.eye,.logout,.motion-control,.primary,.danger)):active,.button:where(:not(.primary,.danger)):active{background:linear-gradient(180deg,#efe9f2,#faf8fb);box-shadow:inset 0 2px 5px #2a122624}
-.primary{position:relative;isolation:isolate;overflow:hidden;color:#fff;border:1px solid #80112a;border-radius:10px;background:linear-gradient(180deg,#d6445d 0%,#b8233c 46%,#9f1733 54%,#8e112b 100%);box-shadow:inset 0 1px 0 #ffffff5e,inset 0 -1px 0 #00000030,0 1px 2px #5c0a1a47,0 8px 18px -10px #a3172fd9;text-shadow:0 1px 1px #00000038;transition:background .16s ease,box-shadow .16s ease,transform .16s ease}
+.primary{position:relative;isolation:isolate;overflow:hidden;overflow:clip;color:#fff;border:1px solid #80112a;border-radius:10px;background:linear-gradient(180deg,#d6445d 0%,#b8233c 46%,#9f1733 54%,#8e112b 100%);box-shadow:inset 0 1px 0 #ffffff5e,inset 0 -1px 0 #00000030,0 1px 2px #5c0a1a47,0 8px 18px -10px #a3172fd9;text-shadow:0 1px 1px #00000038;transition:background .16s ease,box-shadow .16s ease,transform .16s ease}
 .primary:hover{filter:none;color:#fff;background:linear-gradient(180deg,#e05169 0%,#c22a44 46%,#a91b38 54%,#96132f 100%);box-shadow:inset 0 1px 0 #ffffff6b,inset 0 -1px 0 #00000030,0 2px 4px #5c0a1a47,0 14px 26px -12px #a3172ff0;transform:translateY(-1px)}
 .primary:active{transform:none;background:linear-gradient(180deg,#9a1530 0%,#b4213b 100%);box-shadow:inset 0 2px 6px #00000047}
 .primary::after{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:0;width:40%;background:linear-gradient(105deg,transparent 0%,#ffffff55 50%,transparent 100%);transform:translateX(-160%) skewX(-18deg);pointer-events:none}
@@ -446,15 +446,39 @@ button.tbn-dong:hover{background:#ead9e2;color:#2a1f2e}
 .moc-tong .icon{color:#a71932;width:18px;height:18px}
 .moc-ghi-chu{font-size:12.5px;margin:6px 0 0}
 .inline-form{display:inline-flex;margin:0}
-/* 5. Moi nut giao dien noi bat hon + vet sang luot qua khi re chuot (chay ca khi Windows tat hieu ung chuyen dong) */
+/* 5. Moi nut giao dien noi bat hon + vet sang luot qua khi re chuot (chay ca khi Windows tat hieu ung chuyen dong).
+   v15.8: cat vet sang bang overflow:clip (overflow:hidden lam nut co hep hon chu khi thieu cho -> chu bi xen, vd "Ve danh sach");
+   vet chay 1,8 giay (truoc 0,85 giay), tron mot luot nho lop .quet-sang do cloud-app.mjs gan khi re chuot vao nut */
 button:where(:not(.link-btn,.eye,.logout,.motion-control,.primary,.danger,.tbn-dong,.len-dau)),.button:where(:not(.primary,.danger)){border-color:#d4b6c2;color:#5c1830;font-weight:700;background:linear-gradient(180deg,#ffffff 0%,#fbf4f7 55%,#f6e8ee 100%);box-shadow:inset 0 1px 0 #fff,0 1px 2px #5c18301f,0 6px 14px -10px #5c183099}
 button:where(:not(.link-btn,.eye,.logout,.motion-control,.primary,.danger,.tbn-dong,.len-dau)) .icon,.button:where(:not(.primary,.danger)) .icon{color:#a71932}
 button:where(:not(.link-btn,.eye,.logout,.motion-control,.primary,.danger,.tbn-dong,.len-dau)):hover,.button:where(:not(.primary,.danger)):hover{border-color:#b9536d;color:#7d1730;background:linear-gradient(180deg,#fff7fa 0%,#f9e6ed 55%,#f2d6e1 100%);box-shadow:inset 0 1px 0 #fff,0 2px 4px #5c183026,0 14px 24px -14px #7d1730bf;transform:translateY(-1px)}
 .quick-filter:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 #fff,0 8px 16px -10px #7d1730a6}
-:is(button,.button,.quick-filter,.trang-nut,.so-dong-nut,.top nav a,.focus-more,.inline-form button):not(.link-btn,.eye,.motion-control,.tbn-dong,.len-dau,.refresh-chip){position:relative;isolation:isolate;overflow:hidden}
+:is(button,.button,.quick-filter,.trang-nut,.so-dong-nut,.top nav a,.focus-more,.inline-form button):not(.link-btn,.eye,.motion-control,.tbn-dong,.len-dau,.refresh-chip){position:relative;isolation:isolate;overflow:hidden;overflow:clip}
 :is(button,.button,.quick-filter,.trang-nut,.so-dong-nut,.top nav a,.focus-more,.inline-form button):not(.link-btn,.eye,.motion-control,.tbn-dong,.len-dau,.refresh-chip)::after{content:"";position:absolute;z-index:-1;top:-25%;bottom:-25%;left:0;width:58%;background:linear-gradient(105deg,transparent 0%,#ffffff00 12%,#fffdf2e6 44%,#ffe3a0b8 52%,#ffffff00 86%,transparent 100%);transform:translateX(-190%) skewX(-20deg);transition:none;pointer-events:none}
-:is(button,.button,.quick-filter,.trang-nut,.so-dong-nut,.top nav a,.focus-more,.inline-form button):not(.link-btn,.eye,.motion-control,.tbn-dong,.len-dau,.refresh-chip):hover::after{transform:translateX(-190%) skewX(-20deg);animation:quetSangTQ .85s cubic-bezier(.25,.7,.3,1)}
+:is(button,.button,.quick-filter,.trang-nut,.so-dong-nut,.top nav a,.focus-more,.inline-form button):not(.link-btn,.eye,.motion-control,.tbn-dong,.len-dau,.refresh-chip).quet-sang::after{animation:quetSangTQ 1.8s cubic-bezier(.45,.05,.3,1)}
 :is(button,.button):disabled::after{display:none}
 @keyframes quetSangTQ{from{transform:translateX(-190%) skewX(-20deg)}to{transform:translateX(340%) skewX(-20deg)}}
 .top nav a:hover{background:linear-gradient(180deg,#ffffff2e,#ffffff12);color:#fff;text-decoration:none}
 @media print{.len-dau,.thong-bao-noi,.vung-ds-chan{display:none!important}.vung-ds-than{max-height:none!important;overflow:visible!important}.vung-ds{border:0;margin:0;box-shadow:none}:is(button,.button,.quick-filter)::after{display:none!important}}
+/* ===== v15.8 (11/12/2026): man dang nhap hoan thien, vet sang tren nut cham lai, nut o tieu de khong bi cat chu ===== */
+/* 1. Nut o tieu de trang (Ve danh sach, Ve viec cua toi...) giu du rong cho chu; tieu de dai thi tieu de xuong dong */
+.title>:is(a,button,.button){flex:none}
+/* 2. Man dang nhap: mot o bao duy nhat (bao moi thay bao cu), dong goi y duoi o nhap, Duy tri dang nhap, nut dang xu ly */
+.login-msg:empty{display:none}
+.login-msg>p{display:flex;align-items:flex-start;gap:10px;margin:0 0 16px;padding:11px 14px;border:1px solid #f0bcc6;border-left:4px solid #c9324b;border-radius:12px;background:#fff4f6;color:#8e1928;font-weight:650;line-height:1.5;animation:baoMoiTQ .45s ease-out}
+.login-msg>p>.icon{flex:none;width:20px;height:20px;margin-top:1px}
+.login-msg>p small{display:block;margin-top:3px;font-size:13px;font-weight:500;color:#5e3a49}
+.login-msg>p.canh{border-color:#f1d29a;border-left-color:#d1952b;background:#fff8e8;color:#6d4700}
+.login-msg>p.notice-line{border-color:#bfe3cf;border-left-color:#2a9a74;background:#effaf4;color:#155c42}
+@keyframes baoMoiTQ{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.field-hint{display:block;font-size:12.5px;font-weight:600;line-height:1.45;color:#8a5300}
+.login-view .form-row{justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:-6px 0 -2px}
+.nho-dn{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#3d2b38;cursor:pointer;user-select:none}
+.nho-dn input{width:18px;height:18px;min-height:0;margin:0;accent-color:#a71932;cursor:pointer}
+.signin-form .primary{gap:8px}
+.signin-form .primary .icon{width:19px;height:19px}
+.signin-form .primary.is-busy:disabled{opacity:.92;cursor:progress}
+.login-luu-y{display:flex;gap:8px;align-items:flex-start;margin:18px 0 0;padding-top:14px;border-top:1px solid #f0e6ea;font-size:12.5px;line-height:1.5;color:#6b5f70}
+.login-luu-y .icon{flex:none;width:16px;height:16px;margin-top:2px;color:#8a2440}
+/* bieu tuong o khoa trong o Mat khau: o nhap nam trong .secretBox (co position) nen truoc day che mat bieu tuong */
+.input-icon>.icon{z-index:3}

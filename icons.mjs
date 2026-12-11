@@ -11,6 +11,7 @@ const paths = {
   download: '<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>',
   search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/>',
   logout: '<path d="M12 4H5v16h7m1-12 4 4-4 4m-4-4h12"/>',
+  login: '<path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M3 12h12m-4-4 4 4-4 4"/>',
   user: '<circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
@@ -33,5 +34,5 @@ const paths = {
 };
 export const icon = name => name && paths[name] ? `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>` : '';
 // Tranh minh hoa 3D (ChatGPT, 06/12/2026), WebP 480 px nen trong suot. Duong dan tuong doi "./" chay ca o trang con GitHub Pages.
-export const art = (name, cls, lazy) => `<img class="${cls}" src="./${name}.webp?v=15.7" alt="" width="480" height="480" decoding="async"${lazy ? ' loading="lazy"' : ''}>`;
+export const art = (name, cls, lazy) => `<img class="${cls}" src="./${name}.webp?v=15.8" alt="" width="480" height="480" decoding="async"${lazy ? ' loading="lazy"' : ''}>`;
 export const sticker = (name, color = 'wine') => `<span class="sticker sticker-${color}" aria-hidden="true"><span class="sticker-back"></span><span class="sticker-front">${icon(name)}</span><span class="sticker-spark">${icon('spark')}</span></span>`;

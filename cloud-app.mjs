@@ -1,16 +1,17 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
-import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, inMemoryPersistence, setPersistence, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
+import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, inMemoryPersistence, browserSessionPersistence, indexedDBLocalPersistence, setPersistence, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import { config } from './firebase-config.mjs?v=15.7';
-import { render, CO_TRANG } from './view.mjs?v=15.7';
-import { animateArtwork, animateIllustrations } from './motion.mjs?v=15.7';
-import { applyAction, publish, filterTasks, publicView, manages, today, status } from './model.mjs?v=15.7';
-import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec, msOf, congDoan, khoang, soGioThuc, trangThaiPhan, chuaNhanViec } from './workflow.mjs?v=15.7';
-import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=15.7';
-import { audit } from './ra-soat.mjs?v=15.7';
+import { config } from './firebase-config.mjs?v=15.8';
+import { render, CO_TRANG } from './view.mjs?v=15.8';
+import { animateArtwork, animateIllustrations } from './motion.mjs?v=15.8';
+import { applyAction, publish, filterTasks, publicView, manages, today, status } from './model.mjs?v=15.8';
+import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec, msOf, congDoan, khoang, soGioThuc, trangThaiPhan, chuaNhanViec } from './workflow.mjs?v=15.8';
+import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=15.8';
+import { audit } from './ra-soat.mjs?v=15.8';
+import { icon } from './icons.mjs?v=15.8';
 
 const area = document.querySelector('#cloud-app');
-const catalog = await fetch('./catalog.json?v=15.7').then(r => r.json());
+const catalog = await fetch('./catalog.json?v=15.8').then(r => r.json());
 const app = initializeApp(config, 'theo-doi-cong-viec');
 const auth = getAuth(app), db = getFirestore(app);
 const paths = { people: 'tdcv_nguoi', tasks: 'tdcv_nhiemvu', board: 'tdcv_bangphancong', log: 'tdcv_nhatky', hoso: 'tdcv_hoso' };
@@ -264,6 +265,8 @@ function draw() {
   if (!profile) {
     area.querySelector('.login-view')?.insertAdjacentHTML('afterend', recovery);
     if (recoverMode) showRecover(true, false);
+    goiYDangNhap(area);
+    if (Date.now() < khoaDen) apKhoa();
   } else {
     const top = (context.error ? '<p role="alert" class="error">' + esc(context.error) + '</p>' : '') + (context.notice ? '<p role="status" class="notice-line">' + esc(context.notice) + '</p>' : '');
     if (!info.changed && !skip) {
@@ -347,11 +350,97 @@ function productPicker(root) {
   }
 }
 function notify(message, ok = false) {
-  const node = document.createElement('p'); node.className = ok ? 'notice-line' : 'error'; node.setAttribute('role', ok ? 'status' : 'alert');
+  // v15.8: chỉ giữ một dòng báo – báo mới thay báo cũ, không chồng nhiều khung cảnh báo khi thao tác lỗi nhiều lần
+  for (const cu of area.querySelectorAll('[data-bao]')) cu.remove();
+  if (!profile && area.querySelector('.login-msg')) return baoDangNhap(message, ok ? 'ok' : 'loi');
+  const node = document.createElement('p'); node.className = ok ? 'notice-line' : 'error'; node.setAttribute('role', ok ? 'status' : 'alert'); node.dataset.bao = '1';
   node.textContent = message;
   const form = area.querySelector('form:focus-within') || area.querySelector('main form');
   (form || area.querySelector('main') || area).prepend(node);
   node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+// ---- v15.8 (11/12/2026): màn đăng nhập – một ô báo duy nhất (lần sai sau thay lần trước, không chồng cảnh báo), đếm số lần sai
+// kèm gợi ý khắc phục, nút báo "Đang đăng nhập…", đếm ngược khi Firebase tạm khóa, cảnh báo Caps Lock / bộ gõ tiếng Việt khi gõ,
+// ô "Duy trì đăng nhập" (bỏ chọn: phiên chỉ giữ đến khi đóng trình duyệt – dùng cho máy tính chung) ----
+const LOI_SAI_MK = ['auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email'];
+let lanSai = 0, khoaDen = 0, khoaTimer = 0, daDoiLuu = false;
+function baoDangNhap(text, kieu = 'loi', phu = '') {
+  const o = area.querySelector('.login-msg');
+  if (!o) return;
+  const p = document.createElement('p');
+  p.className = kieu === 'ok' ? 'notice-line' : kieu === 'canh' ? 'error canh' : 'error';
+  p.setAttribute('role', kieu === 'ok' ? 'status' : 'alert');
+  p.innerHTML = icon(kieu === 'ok' ? 'check' : kieu === 'canh' ? 'clock' : 'alert') + '<span>' + esc(text) + (phu ? '<small>' + esc(phu) + '</small>' : '') + '</span>';
+  o.replaceChildren(p);
+}
+function apKhoa() {
+  const con = Math.ceil((khoaDen - Date.now()) / 1000), nut = area.querySelector('form[action="/login"] button.primary');
+  if (con <= 0) clearInterval(khoaTimer);
+  if (!nut) return;
+  const nhan = nut.querySelector('span');
+  if (con > 0) { nut.disabled = true; nut.dataset.khoa = '1'; if (nhan) nhan.textContent = 'Thử lại sau ' + con + ' giây'; }
+  else if (nut.dataset.khoa) { nut.disabled = false; delete nut.dataset.khoa; if (nhan) nhan.textContent = 'Đăng nhập'; }
+}
+function khoaDangNhap(giay) { khoaDen = Date.now() + giay * 1000; clearInterval(khoaTimer); apKhoa(); khoaTimer = setInterval(apKhoa, 1000); }
+async function dangNhap(formEl, fields, button) {
+  const tk = formEl.elements.name, mk = formEl.elements.password;
+  const login = String(fields.get('name') || '').trim().toLowerCase(), matKhau = String(fields.get('password') || '');
+  tk.removeAttribute('aria-invalid'); mk.removeAttribute('aria-invalid');
+  if (Date.now() < khoaDen) return apKhoa();
+  if (!login) { tk.setAttribute('aria-invalid', 'true'); tk.focus(); return baoDangNhap('Nhập tên đăng nhập hoặc email.'); }
+  if (!matKhau) { mk.setAttribute('aria-invalid', 'true'); mk.focus(); return baoDangNhap('Nhập mật khẩu.'); }
+  if (navigator.onLine === false) return baoDangNhap('Máy đang mất kết nối mạng.', 'loi', 'Kiểm tra Wi-Fi hoặc dữ liệu di động rồi bấm Đăng nhập lại.');
+  const email = login.includes('@') ? login : login + '@theodoicv.local';
+  const nhan = button?.querySelector('span'), chu = nhan?.textContent || 'Đăng nhập';
+  let xong = false;
+  if (nhan) nhan.textContent = 'Đang đăng nhập…';
+  button?.classList.add('is-busy'); button?.setAttribute('aria-busy', 'true');
+  try {
+    try {
+      if (formEl.elements.nho && !formEl.elements.nho.checked) { await setPersistence(auth, browserSessionPersistence); daDoiLuu = true; }
+      else if (daDoiLuu) { await setPersistence(auth, indexedDBLocalPersistence); daDoiLuu = false; }
+    } catch { /* trình duyệt chặn bộ nhớ: Firebase tự giữ phiên tạm, vẫn đăng nhập được */ }
+    await signInWithEmailAndPassword(auth, email, matKhau);
+    xong = true; lanSai = 0;
+    if (button) button.dataset.giu = '1';   // giữ nút ở trạng thái chờ đến khi trang làm việc hiện ra
+    baoDangNhap('Đăng nhập thành công. Đang mở trang làm việc…', 'ok');
+  } catch (error) {
+    const code = error?.code || '';
+    if (LOI_SAI_MK.includes(code)) {
+      lanSai += 1;
+      baoDangNhap('Tài khoản hoặc mật khẩu chưa đúng' + (lanSai > 1 ? ' (sai lần ' + lanSai + ')' : '') + '.', 'loi',
+        lanSai < 3 ? 'Kiểm tra lại rồi nhập lại mật khẩu.' : 'Kiểm tra: tên đăng nhập viết liền, không dấu; phím Caps Lock đang tắt; bộ gõ tiếng Việt (Unikey, EVKey) không đổi chữ khi gõ mật khẩu. Nếu quên mật khẩu, bấm “Quên mật khẩu?”.');
+      mk.setAttribute('aria-invalid', 'true'); mk.focus(); mk.select();
+    } else if (code === 'auth/too-many-requests') {
+      khoaDangNhap(60);
+      baoDangNhap('Đăng nhập tạm bị khóa vì nhập sai nhiều lần.', 'canh', 'Đây là cơ chế bảo vệ tài khoản của Firebase. Chờ vài phút rồi thử lại, hoặc bấm “Quên mật khẩu?” để đặt lại mật khẩu.');
+    } else if (code === 'auth/user-disabled') baoDangNhap('Tài khoản đã bị khóa.', 'loi', 'Liên hệ Quản trị hệ thống để được mở lại.');
+    else if (code === 'auth/network-request-failed') baoDangNhap('Không kết nối được máy chủ.', 'loi', 'Kiểm tra Wi-Fi hoặc dữ liệu di động rồi thử lại.');
+    else baoDangNhap('Chưa đăng nhập được.', 'loi', 'Mã lỗi: ' + (code || error?.message || 'không rõ') + '. Thử lại sau ít phút hoặc báo Quản trị hệ thống.');
+  } finally {
+    if (!xong) {
+      button?.classList.remove('is-busy'); button?.removeAttribute('aria-busy');
+      if (nhan && Date.now() >= khoaDen) nhan.textContent = chu;
+    }
+  }
+}
+// Gợi ý ngay khi gõ: tên đăng nhập có khoảng trắng / chữ có dấu; mật khẩu khi bật Caps Lock hoặc bộ gõ tiếng Việt đổi chữ.
+function goiYDangNhap(root) {
+  const form = root.querySelector('form[action="/login"]');
+  const tk = form?.elements.name, mk = form?.elements.password, gTk = form?.querySelector('#goi-y-tk'), gMk = form?.querySelector('#goi-y-mk');
+  if (!tk || !mk || !gTk || !gMk) return;
+  let caps = false;
+  const hien = (o, text) => { o.textContent = text; o.hidden = !text; };
+  const xetTk = () => { const v = tk.value.trim(); hien(gTk, /\s/.test(v) ? 'Tên đăng nhập viết liền, không có khoảng trắng.' : /[^\x00-\x7f]/.test(v) ? 'Tên đăng nhập không dùng chữ có dấu.' : ''); };
+  const xetMk = () => hien(gMk, caps ? 'Đang bật Caps Lock: chữ gõ ra là chữ hoa.' : /[^\x00-\x7f]/.test(mk.value) ? 'Mật khẩu đang có chữ có dấu (ví dụ â, đ, ơ). Nếu mật khẩu không có dấu, hãy tắt bộ gõ tiếng Việt rồi gõ lại.' : '');
+  const xetCaps = ev => { const c = typeof ev.getModifierState === 'function' && ev.getModifierState('CapsLock'); if (c !== caps) { caps = c; xetMk(); } };
+  tk.addEventListener('input', () => { tk.removeAttribute('aria-invalid'); xetTk(); });
+  mk.addEventListener('input', () => { mk.removeAttribute('aria-invalid'); xetMk(); });
+  mk.addEventListener('keydown', xetCaps); mk.addEventListener('keyup', xetCaps);
+  mk.addEventListener('blur', () => { if (caps) { caps = false; xetMk(); } });
+  xetTk(); xetMk();
+  // máy tính có chuột: đặt sẵn con trỏ vào ô Tài khoản (điện thoại không tự bật bàn phím che màn hình)
+  if (!recoverMode && !tk.value && document.activeElement === document.body && matchMedia('(pointer: fine)').matches) tk.focus({ preventScroll: true });
 }
 area.addEventListener('input', () => { dirty = true; });
 // Tự nhận bản mới (v15.4): điện thoại hoặc ứng dụng ngoài màn hình chính còn giữ bản cũ trong bộ nhớ đệm → mỗi lần mở lại trang,
@@ -421,7 +510,7 @@ function csv(q) {
 }
 async function exportOffice(ext, q) {
   if (!manages(profile)) return;
-  const { office, types } = await import('./office.mjs?v=15.7');
+  const { office, types } = await import('./office.mjs?v=15.8');
   // v15.7: báo cáo theo thể thức văn bản của Đảng; người ký: Trưởng ban (tài khoản Trưởng ban đang hoạt động)
   const truongBan = people.find(p => p.active && p.role === 'leader');
   download(await office(ext, selectedRows(q), q, people, today(), { kind: 'ban', kyTen: truongBan?.label || '' }), types[ext], 'bao-cao-' + today() + '.' + ext);
@@ -464,6 +553,17 @@ document.addEventListener('click', event => {
   for (const d of document.querySelectorAll('details.bell[open]')) if (!d.contains(event.target)) d.open = false;
 });
 document.addEventListener('keydown', event => { if (event.key === 'Escape') for (const d of document.querySelectorAll('details.bell[open]')) d.open = false; });
+// v15.8: vệt sáng lướt qua nút chạy chậm lại (1,8 giây) và chạy trọn một lượt mỗi lần rê chuột vào nút, không bị cắt ngang
+// khi chuột rời nút (gắn lớp .quet-sang, gỡ khi vệt chạy xong; kiểu vệt trong style.css, mục v15.7 số 5)
+const NUT_SANG = ':is(button,.button,.quick-filter,.trang-nut,.so-dong-nut,.top nav a,.focus-more,.inline-form button):not(.link-btn,.eye,.motion-control,.tbn-dong,.len-dau,.refresh-chip,:disabled)';
+document.addEventListener('pointerover', event => {
+  const nut = event.target instanceof Element ? event.target.closest(NUT_SANG) : null;
+  if (!nut || nut.classList.contains('quet-sang') || (event.relatedTarget instanceof Node && nut.contains(event.relatedTarget))) return;
+  nut.classList.add('quet-sang');
+});
+const xongQuet = event => { if (event.animationName === 'quetSangTQ') event.target.classList?.remove('quet-sang'); };
+document.addEventListener('animationend', xongQuet);
+document.addEventListener('animationcancel', xongQuet);
 
 // Khoi phuc mat khau: chuyen giua khung dang nhap va man khoi phuc, soan thu cho Quan tri, dem nguoc gui lai.
 function showRecover(on, focus = true) {
@@ -562,22 +662,20 @@ area.addEventListener('submit', async event => {
       await verifyBeforeUpdateEmail(u, email);
       say('Đã gửi thư xác nhận tới ' + email + '. Mở thư, bấm liên kết, sau đó đăng nhập bằng email này.'); draw(); return;
     }
-    if (target === '/login') {
-      const login = String(fields.get('name')).trim().toLowerCase();
-      const email = login.includes('@') ? login : login + '@theodoicv.local';
-      await signInWithEmailAndPassword(auth, email, String(fields.get('password')));
-    } else if (target === '/logout') { await signOut(auth); visit('/login'); }
+    if (target === '/login') await dangNhap(formEl, fields, button);
+    else if (target === '/logout') { await signOut(auth); visit('/login'); }
     else if (target === '/migrate') await migrate(fields);
     else if (target === '/admin') await account(fields);
     else if (target === '/task') await save(fields);
   } catch (error) {
-    notify(error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found' || error.code === 'auth/invalid-email' ? 'Đăng nhập thất bại. Kiểm tra tài khoản và mật khẩu.' :
+    notify(['/password', '/recovery-email'].includes(target) && ['auth/invalid-credential', 'auth/wrong-password'].includes(error.code) ? 'Mật khẩu hiện tại chưa đúng. Nhập lại mật khẩu đang dùng.' :
+      error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found' || error.code === 'auth/invalid-email' ? 'Đăng nhập thất bại. Kiểm tra tài khoản và mật khẩu.' :
       error.code === 'auth/too-many-requests' ? 'Đăng nhập sai nhiều lần. Firebase tạm khóa, hãy thử lại sau ít phút.' :
       error.code === 'auth/network-request-failed' ? 'Không kết nối được máy chủ. Kiểm tra mạng.' :
       error.code === 'auth/requires-recent-login' ? 'Cần đăng nhập lại trước khi thực hiện thao tác này.' :
       error.code?.startsWith('auth/') ? 'Firebase từ chối thao tác (' + error.code + ').' :
       error.code === 'permission-denied' ? 'Firebase từ chối thao tác. Nhiệm vụ có thể vừa thay đổi hoặc quy tắc Firestore chưa cập nhật bản v15.' : error.message);
-  } finally { if (button) button.disabled = false; }
+  } finally { if (button && !button.dataset.giu && !button.dataset.khoa) button.disabled = false; }
 });
 
 function tempPassword() {

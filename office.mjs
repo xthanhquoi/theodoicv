@@ -3,8 +3,8 @@
 //   đầu văn bản 2 cột; "ĐẢNG CỘNG SẢN VIỆT NAM" kẻ đường thẳng (shape) sát mép dưới, không gạch chân; số trang giữa, cách mép trên 10 mm, ẩn ở trang 1;
 //   thân văn bản cỡ 15, giãn dòng chính xác 19 pt; "Nơi nhận" cỡ 14 gạch chân, các dòng cỡ 12) + Phụ lục khổ ngang: danh sách nhiệm vụ và thời gian thực hiện.
 // - Excel (.xlsx): MỘT trang tính "Báo cáo" (đầu văn bản, tổng hợp, theo người chủ trì, danh sách nhiệm vụ kèm thời gian thực hiện, khối ký); in khổ A4 ngang vừa 1 trang bề rộng.
-import Zip from './zip.mjs?v=15.7';
-import { completion, progressOf, congDoan, thoiLuong, khoang, soGioThuc, TRANG_THAI_PHAN } from './workflow.mjs?v=15.7';
+import Zip from './zip.mjs?v=15.8';
+import { completion, progressOf, congDoan, thoiLuong, khoang, soGioThuc, TRANG_THAI_PHAN } from './workflow.mjs?v=15.8';
 
 const x = v => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const ns = 'http://schemas.openxmlformats.org/', rel = ns + 'officeDocument/2006/relationships', mime = 'application/vnd.openxmlformats-officedocument.';
