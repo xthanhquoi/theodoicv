@@ -209,7 +209,7 @@ export function completion(task) {
 
 export function boardPeriod(query, today) {
   const kind = query.get('period');
-  if (!['week', 'month', 'year'].includes(kind)) return { kind: 'all', date: today };
+  if (!['week', 'month', 'quarter', 'year'].includes(kind)) return { kind: 'all', date: today };
   const requested = query.get('date') || '';
   const input = new Date(requested);
   const valid = /^[1-9]\d{3}-\d{2}-\d{2}$/.test(requested) && Number.isFinite(input.getTime()) && input.toISOString().slice(0, 10) === requested;
@@ -222,6 +222,11 @@ export function boardPeriod(query, today) {
   } else if (kind === 'month') {
     start.setUTCDate(1);
     end.setUTCMonth(end.getUTCMonth() + 1, 0);
+  } else if (kind === 'quarter') {
+    // v16.0: kỳ quý – từ ngày đầu tháng đầu quý đến ngày cuối tháng cuối quý
+    const m = Math.floor(start.getUTCMonth() / 3) * 3;
+    start.setUTCMonth(m, 1);
+    end.setUTCMonth(m + 3, 0);
   } else {
     start.setUTCMonth(0, 1);
     end.setUTCMonth(11, 31);
@@ -236,3 +241,57 @@ export function boardPeriod(query, today) {
 export function withinBoardPeriod(assigned, period) {
   return period.kind === 'all' || !!assigned && assigned >= period.from && assigned <= period.to;
 }
+
+// ===== v16.0 (13/12/2026): Giai đoạn 1 – độ mật văn bản đến, danh sách nhiệm vụ quý =====
+// Độ mật: văn bản đến có độ Mật, Tối mật, Tuyệt mật KHÔNG nhập trích yếu, căn cứ lên hệ thống (Luật Bảo vệ bí mật nhà nước 2025).
+// Hệ thống chỉ lưu số đến trong sổ văn bản mật, người chủ trì, thời hạn và tiến độ; nội dung quản lý trên hồ sơ giấy tại Văn thư.
+// Việc mật nhận biết qua tiêu đề bắt đầu bằng "[MẬT]" nên quy tắc Firestore không phải đổi.
+export const DO_MAT = { thuong: 'Thường (không có độ mật)', mat: 'Mật', 'toi-mat': 'Tối mật', 'tuyet-mat': 'Tuyệt mật' };
+export const MAT_DAU = '[MẬT]';
+export const laViecMat = t => String(t?.title ?? '').normalize('NFC').startsWith(MAT_DAU);
+export const tieuDeMat = muc => MAT_DAU + ' Nhiệm vụ theo văn bản độ ' + DO_MAT[muc] + ' – nội dung quản lý trên hồ sơ giấy tại Văn thư';
+export const canCuMat = soDen => 'Văn bản mật' + (soDen ? ' · số đến ' + soDen : '') + ' (xem sổ đăng ký văn bản mật)';
+export const KQ_MAT = 'Đã hoàn thành – văn bản mật, báo cáo trực tiếp, không ghi nội dung lên hệ thống.';
+export const VB_MAT = 'Văn bản có độ mật – lưu hồ sơ giấy tại Văn thư';
+// Nhắc (không chặn) khi trích yếu có dấu hiệu văn bản mật: chữ MẬT viết hoa (dấu độ mật), "độ mật", "tối mật", "tuyệt mật", "văn bản mật", "tài liệu mật".
+export function dauHieuMat(text) {
+  const s = String(text ?? '').normalize('NFC');
+  return /(^|[^\p{L}])MẬT(?=$|[^\p{L}])/u.test(s) || /(^|[^\p{L}])(độ mật|tối mật|tuyệt mật|văn bản mật|tài liệu mật|hồ sơ mật)(?=$|[^\p{L}])/iu.test(s);
+}
+// Quý: { nam, quy, tu, den, ten: 'Quý IV/2026', day: 'quý IV năm 2026', truoc, sau } – tham số 'YYYY-Qn' hoặc ngày bất kỳ trong quý.
+export const LA_MA = ['I', 'II', 'III', 'IV'];
+export function kyQuy(value, today) {
+  const s = String(value || '');
+  let nam, quy;
+  const m = /^([12]\d{3})-Q([1-4])$/.exec(s);
+  if (m) { nam = Number(m[1]); quy = Number(m[2]); }
+  else {
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : today;
+    nam = Number(d.slice(0, 4)); quy = Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1;
+  }
+  const iso = t => new Date(t).toISOString().slice(0, 10);
+  const thang = (quy - 1) * 3;
+  const tu = iso(Date.UTC(nam, thang, 1)), den = iso(Date.UTC(nam, thang + 3, 0));
+  const ma = (y, q) => y + '-Q' + q;
+  return { nam, quy, tu, den, ma: ma(nam, quy), ten: 'Quý ' + LA_MA[quy - 1] + '/' + nam, day: 'quý ' + LA_MA[quy - 1] + ' năm ' + nam,
+    truoc: quy === 1 ? ma(nam - 1, 4) : ma(nam, quy - 1), sau: quy === 4 ? ma(nam + 1, 1) : ma(nam, quy + 1),
+    // Lập danh sách nhiệm vụ quý trong tuần thứ hai của tháng đầu quý: ngày 08–14 của tháng đầu quý
+    hanLap: [iso(Date.UTC(nam, thang, 8)), iso(Date.UTC(nam, thang, 14))] };
+}
+// Nhiệm vụ thuộc danh sách quý: hạn xử lý trong quý, giao trong quý, hoặc giao trước quý mà chưa hoàn thành khi bắt đầu quý (chuyển tiếp).
+// Việc chờ giao (chưa có hạn giao) tính theo ngày tiếp nhận. Việc đã hủy không tính.
+export function trongQuy(t, k) {
+  if (!t || t.phase === 'cancelled') return '';
+  const trong = d => !!d && d >= k.tu && d <= k.den;
+  if (t.phase === 'intake') return trong(t.received) ? 'cho-giao' : '';
+  if (trong(t.deadline) || trong(t.assigned)) return 'trong-quy';
+  if (t.assigned && t.assigned < k.tu && (t.phase !== 'done' || (t.finished && t.finished >= k.tu))) return 'chuyen-tiep';
+  return '';
+}
+// Nhóm theo danh mục 342: "KHỐI ĐẢNG | Báo cáo" → khối, nhóm; chưa gắn mã → nhóm riêng (cần gắn trước khi gửi danh sách).
+export function nhomSanPham(p) {
+  if (!p) return { khoi: 'Chưa gắn mã sản phẩm theo danh mục 342', nhom: '', thuTu: 'zz' };
+  const [khoi, nhom = ''] = String(p.group || '').split(' | ');
+  return { khoi: khoi || 'Khác', nhom, thuTu: (khoi.startsWith('KHỐI ĐẢNG') ? 'a' : 'b') + nhom };
+}
+

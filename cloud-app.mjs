@@ -1,17 +1,17 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, inMemoryPersistence, browserSessionPersistence, indexedDBLocalPersistence, setPersistence, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import { config } from './firebase-config.mjs?v=15.8';
-import { render, CO_TRANG } from './view.mjs?v=15.8';
-import { animateArtwork, animateIllustrations } from './motion.mjs?v=15.8';
-import { applyAction, publish, filterTasks, publicView, manages, today, status } from './model.mjs?v=15.8';
-import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec, msOf, congDoan, khoang, soGioThuc, trangThaiPhan, chuaNhanViec } from './workflow.mjs?v=15.8';
-import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=15.8';
-import { audit } from './ra-soat.mjs?v=15.8';
-import { icon } from './icons.mjs?v=15.8';
+import { config } from './firebase-config.mjs?v=16.0';
+import { render, CO_TRANG } from './view.mjs?v=16.0';
+import { animateArtwork, animateIllustrations } from './motion.mjs?v=16.0';
+import { applyAction, publish, filterTasks, publicView, manages, today, status, danhSachQuy } from './model.mjs?v=16.0';
+import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec, msOf, congDoan, khoang, soGioThuc, trangThaiPhan, chuaNhanViec, kyQuy, dauHieuMat } from './workflow.mjs?v=16.0';
+import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=16.0';
+import { audit } from './ra-soat.mjs?v=16.0';
+import { icon } from './icons.mjs?v=16.0';
 
 const area = document.querySelector('#cloud-app');
-const catalog = await fetch('./catalog.json?v=15.8').then(r => r.json());
+const catalog = await fetch('./catalog.json?v=16.0').then(r => r.json());
 const app = initializeApp(config, 'theo-doi-cong-viec');
 const auth = getAuth(app), db = getFirestore(app);
 const paths = { people: 'tdcv_nguoi', tasks: 'tdcv_nhiemvu', board: 'tdcv_bangphancong', log: 'tdcv_nhatky', hoso: 'tdcv_hoso' };
@@ -239,6 +239,9 @@ function draw() {
     context = { ...common, page: 'public', period, total: matches.length, counts: countStatuses(matches), tasks: byStatus(matches, url.searchParams.get('status')) };
   } else if (path === '/lich') {
     context = { ...common, page: 'calendar', tasks: managed ? filterTasks(tasks, new URLSearchParams(), date) : publicView(board, '', date) };
+  } else if (path === '/quy') {
+    // v16.0: danh sách nhiệm vụ quý – quản lý xem toàn bộ nhiệm vụ; cán bộ xem theo Bảng phân công
+    context = { ...common, page: 'quarter', ds: danhSachQuy(managed ? tasks : board, catalog, kyQuy(url.searchParams.get('ky'), date), date) };
   } else if (path === '/mine' || path === '/profile') {
     context = { ...common, page: path === '/mine' ? 'mine' : 'profile' };
   } else if (path === '/task') {
@@ -249,7 +252,7 @@ function draw() {
     context = { ...common, page: 'task', task, error: banner || (id && !found ? missing : '') };
   } else if (path === '/admin' && profile.role === 'admin') {
     auditResult = audit({ tasks, board, people, hoso, today: date });
-    context = { ...common, page: 'admin', accounts: people, events, tasks, hoso, audit: auditResult };
+    context = { ...common, page: 'admin', accounts: people, events, tasks, hoso, audit: auditResult, saoLuu: saoLuuCuoi() };
   } else if (path === '/catalog') context = { ...common, page: 'catalog' };
   else {
     const list = filterTasks(tasks, url.searchParams, date);
@@ -289,6 +292,7 @@ function draw() {
   }
   eyes(area);
   productPicker(area);
+  doMat(area);
   const stopLogin = animateArtwork(area), stopArt = animateIllustrations(area);
   destroyMotion = () => { stopLogin(); stopArt(); };
   capNhatLenDau();
@@ -510,7 +514,7 @@ function csv(q) {
 }
 async function exportOffice(ext, q) {
   if (!manages(profile)) return;
-  const { office, types } = await import('./office.mjs?v=15.8');
+  const { office, types } = await import('./office.mjs?v=16.0');
   // v15.7: báo cáo theo thể thức văn bản của Đảng; người ký: Trưởng ban (tài khoản Trưởng ban đang hoạt động)
   const truongBan = people.find(p => p.active && p.role === 'leader');
   download(await office(ext, selectedRows(q), q, people, today(), { kind: 'ban', kyTen: truongBan?.label || '' }), types[ext], 'bao-cao-' + today() + '.' + ext);
@@ -526,12 +530,43 @@ async function resync() {
   say('Đã đồng bộ ' + ok + ' dòng Bảng phân công' + (fail ? ', ' + fail + ' dòng bị từ chối (kiểm tra quy tắc Firestore v15)' : '') + '.');
   draw();
 }
+// v16.0: mốc sao lưu gần nhất trên máy quản trị (nhắc sao lưu định kỳ ở trang Quản trị)
+const SAO_LUU_KEY = 'tdcv_sao_luu_cuoi';
+const saoLuuCuoi = () => { try { return localStorage.getItem(SAO_LUU_KEY) || ''; } catch { return ''; } };
+// v16.0: xuất Danh sách nhiệm vụ quý (Word, Excel) theo thể thức; người ký: Trưởng ban đang hoạt động
+async function xuatDanhSachQuy(ext, q) {
+  if (!manages(profile)) return;
+  const { danhSachQuyFile, types } = await import('./office.mjs?v=16.0');
+  const date = today(), ds = danhSachQuy(tasks, catalog, kyQuy(q.get('ky'), date), date);
+  const truongBan = people.find(p => p.active && p.role === 'leader');
+  download(await danhSachQuyFile(ext, ds, date, { kyTen: truongBan?.label || '' }), types[ext], 'danh-sach-nhiem-vu-quy-' + ds.k.quy + '-' + ds.k.nam + '.' + ext);
+}
+// v16.0: khung tiếp nhận – chọn độ mật: văn bản mật ẩn và khóa ô trích yếu, căn cứ (không gửi lên máy chủ), hiện ô số đến;
+// văn bản thường có dấu hiệu mật trong trích yếu thì nhắc chọn độ mật (chỉ nhắc, không chặn).
+function doMat(root) {
+  const khung = root.querySelector('[data-do-mat]');
+  const form = khung?.closest('form');
+  if (!form) return;
+  const chon = form.elements.secrecy, goiY = form.querySelector('[data-mat-hint]');
+  const dongBo = () => {
+    const mat = chon.value !== 'thuong';
+    for (const el of form.querySelectorAll('[data-mat-only]')) { el.hidden = !mat; el.querySelectorAll('input,textarea').forEach(x => { x.disabled = !mat; }); }
+    for (const el of form.querySelectorAll('[data-thuong-only]')) { el.hidden = mat; el.querySelectorAll('input,textarea').forEach(x => { x.disabled = mat; x.required = !mat; }); }
+    if (goiY) goiY.hidden = mat || !dauHieuMat((form.elements.title?.value || '') + ' ' + (form.elements.reference?.value || ''));
+  };
+  chon.addEventListener('change', dongBo);
+  form.addEventListener('input', e => { if (['title', 'reference'].includes(e.target.name)) dongBo(); });
+  dongBo();
+}
 function backup() {
   if (profile?.role !== 'admin') return;
   const data = { format: 'TDCV-SAO-LUU-1', project: config.projectId, createdAt: new Date().toISOString(), by: profile.label,
     counts: { people: people.length, tasks: tasks.length, board: board.length, logs: events.length }, people, tasks, board, logs: events, hoso: hoso || {} };
   download(JSON.stringify(data, null, 1), 'application/json', 'sao-luu-theo-doi-cong-viec-' + today() + '.json');
+  try { localStorage.setItem(SAO_LUU_KEY, data.createdAt); } catch {}
   notify('Đã tạo tệp sao lưu. Lưu tệp ở nơi an toàn, không đưa lên GitHub.', true);
+  const dong = area.querySelector('.sao-luu');
+  if (dong) { dong.className = 'sao-luu green'; dong.querySelector('span').textContent = 'Sao lưu gần nhất trên máy này: vừa xong (' + new Date().toLocaleString('vi-VN') + ').'; }
 }
 area.addEventListener('click', event => {
   const a = event.target.closest('a[href^="#/report."]');
@@ -539,6 +574,13 @@ area.addEventListener('click', event => {
     event.preventDefault();
     const u = new URL(a.getAttribute('href').slice(1), 'https://cong-viec.invalid'), ext = u.pathname.slice(8);
     if (ext === 'csv') csv(u.searchParams); else exportOffice(ext, u.searchParams).catch(err => notify(err.message));
+    return;
+  }
+  const ds = event.target.closest('a[href^="#/quy."]');
+  if (ds) {
+    event.preventDefault();
+    const u = new URL(ds.getAttribute('href').slice(1), 'https://cong-viec.invalid');
+    xuatDanhSachQuy(u.pathname.slice(5), u.searchParams).catch(err => notify(err.message));
     return;
   }
   if (event.target.closest('[data-print]')) { window.print(); return; }

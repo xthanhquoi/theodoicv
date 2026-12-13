@@ -3,8 +3,8 @@
 //   đầu văn bản 2 cột; "ĐẢNG CỘNG SẢN VIỆT NAM" kẻ đường thẳng (shape) sát mép dưới, không gạch chân; số trang giữa, cách mép trên 10 mm, ẩn ở trang 1;
 //   thân văn bản cỡ 15, giãn dòng chính xác 19 pt; "Nơi nhận" cỡ 14 gạch chân, các dòng cỡ 12) + Phụ lục khổ ngang: danh sách nhiệm vụ và thời gian thực hiện.
 // - Excel (.xlsx): MỘT trang tính "Báo cáo" (đầu văn bản, tổng hợp, theo người chủ trì, danh sách nhiệm vụ kèm thời gian thực hiện, khối ký); in khổ A4 ngang vừa 1 trang bề rộng.
-import Zip from './zip.mjs?v=15.8';
-import { completion, progressOf, congDoan, thoiLuong, khoang, soGioThuc, TRANG_THAI_PHAN } from './workflow.mjs?v=15.8';
+import Zip from './zip.mjs?v=16.0';
+import { completion, progressOf, congDoan, thoiLuong, khoang, soGioThuc, TRANG_THAI_PHAN } from './workflow.mjs?v=16.0';
 
 const x = v => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const ns = 'http://schemas.openxmlformats.org/', rel = ns + 'officeDocument/2006/relationships', mime = 'application/vnd.openxmlformats-officedocument.';
@@ -121,6 +121,8 @@ function TBL(grid, rows, khung) {
 // "ĐẢNG CỘNG SẢN VIỆT NAM" đậm 15, đường kẻ là shape (thẳng, đen, 0,5 pt) dài 207 pt sát mép dưới chữ, không đè dấu nặng
 // (theo bản người dùng sửa tay ngày 28/11/2026 và quy tắc ngày 02/12/2026: không dùng gạch chân).
 let soHinh = 0;
+// v16.0: không ghi mục thư mục vào tệp nén (Word từng từ chối mở qua dịch vụ đồng soạn thảo trên mây khi tệp có mục thư mục)
+function khongThuMuc(z) { const goc = z.file.bind(z); z.file = (path, data) => goc(path, data, { createFolders: false }); return z; }
 function dcsvn(cellTw) {
   const LEN = 2628900, offV = 241935, offH = cellTw === 4794 ? 205740 : Math.round((cellTw / 20 - 207) / 2 * 12700);
   const id = ++soHinh, pt = v => (Math.round(v / 127) / 100).toString();
@@ -215,7 +217,7 @@ function goiWord(body, tieuDe) {
   const nsDoc = nsW + ' xmlns:mc="' + ns + 'markup-compatibility/2006" xmlns:wp="' + ns + 'drawingml/2006/wordprocessingDrawing" xmlns:a="' + ns + 'drawingml/2006/main" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"';
   const xml = s => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' + s;
   const rpr = '<w:rPr>' + FONT + '<w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr>';
-  const z = new Zip();
+  const z = khongThuMuc(new Zip());
   z.file('[Content_Types].xml', xml('<Types xmlns="' + ns + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
     '<Override PartName="/word/document.xml" ContentType="' + mime + 'wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="' + mime + 'wordprocessingml.styles+xml"/>' +
     '<Override PartName="/word/settings.xml" ContentType="' + mime + 'wordprocessingml.settings+xml"/><Override PartName="/word/header1.xml" ContentType="' + mime + 'wordprocessingml.header+xml"/>' +
@@ -346,7 +348,7 @@ function excel(L, today, opts) {
     '<printOptions horizontalCentered="1"/><pageMargins left="0.45" right="0.35" top="0.55" bottom="0.55" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' +
     '<headerFooter><oddFooter>&amp;C&amp;"Times New Roman,Regular"&amp;11Trang &amp;P/&amp;N</oddFooter></headerFooter></worksheet>';
   const main = ns + 'spreadsheetml/2006/main';
-  const z = new Zip();
+  const z = khongThuMuc(new Zip());
   const xml = s2 => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' + s2;
   z.file('[Content_Types].xml', xml('<Types xmlns="' + ns + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
     '<Override PartName="/xl/workbook.xml" ContentType="' + mime + 'spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="' + mime + 'spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="' + mime + 'spreadsheetml.styles+xml"/></Types>'));
@@ -368,3 +370,134 @@ export async function office(ext, rows, q, people, today, opts = {}) {
   if (ext === 'docx') return goiWord(word(L, today, opts), opts.kind === 'canhan' ? 'Báo cáo kết quả thực hiện nhiệm vụ của cá nhân' : 'Báo cáo kết quả thực hiện nhiệm vụ');
   return excel(L, today, opts);
 }
+
+// ===== v16.0 (13/12/2026): Danh sách nhiệm vụ quý gắn với sản phẩm theo danh mục 342 =====
+// Word: khổ A4 ngang, thể thức HD 05-HD/VPTW (đầu văn bản 2 cột, tên loại DANH SÁCH, bảng nhóm theo khối, nhóm sản phẩm; Nơi nhận; TRƯỞNG BAN).
+// Excel: một trang tính "Danh sách quý", in A4 ngang vừa bề rộng.
+// ds: kết quả danhSachQuy() trong model.mjs; opts: { kyTen }
+const DS_COT = [['STT', 650], ['Nhiệm vụ', 4100], ['Sản phẩm theo danh mục 342', 2100], ['Chủ trì', 1800], ['Phối hợp', 2000], ['Thời hạn', 1350], ['Định mức (giờ)', 950], ['Ghi chú', 1336]];
+const gioSo = phut => phut == null ? '' : Math.round(phut / 6) / 10;
+const gioChu = phut => phut == null ? '' : (Math.round(phut / 6) / 10).toLocaleString('vi-VN');
+function dongDanhSach(ds) {
+  const out = [];
+  let stt = 0;
+  for (const g of ds.khoi) {
+    out.push({ kieu: 'khoi', chu: g.so + '. ' + (g.chuaMa ? g.ten.toUpperCase() + ' (cần gắn mã trước khi gửi)' : g.ten) });
+    g.nhom.forEach((n, j) => {
+      if (n.ten) out.push({ kieu: 'nhom', chu: (j + 1) + '. ' + n.ten });
+      for (const it of n.items) out.push({ kieu: 'viec', v: [++stt, it.t.title + (it.t.id ? '\n(' + it.t.id + ')' : ''), it.p ? it.p.code + ' · ' + it.p.title + (it.qty > 1 ? ' (× ' + it.qty + ')' : '') : '—', it.chuTri || 'Chờ phân công', it.phoiHop || '', ngay(it.t.deadline) || '—', it.phut, it.ghiChu] });
+    });
+  }
+  return out;
+}
+function wordDanhSach(ds, today, opts) {
+  const W = DS_COT.map(c => c[1]), N = W.length, TOT = W.reduce((a, b) => a + b, 0);
+  const H2 = [5600, TOT - 5600];
+  let body = '';
+  const trai = C(CQ_TREN, 14) + C('{b}' + CQ + '{/b}', 14) + C('*', 14);
+  body += TBL(H2, TR(TC(H2[0], trai) + TC(H2[1], dcsvn(H2[1]))) + TR(TC(H2[0], C('', 14)) + TC(H2[1], C('{i}' + DIA_DANH + ', ' + ngayDang(today) + '{/i}', 14))), false);
+  body += C('{b}DANH SÁCH{/b}', 16, { before: 300 }) + C('{b}nhiệm vụ ' + ds.k.day + ' của Ban Xây dựng Đảng{/b}', 14, { before: 40 }) +
+    C('{i}(gắn với sản phẩm theo danh mục tại Quyết định số 342-QĐ/ĐU){/i}', 14, { before: 40 }) + C('-----', 14, { after: 160 });
+  const o = (v, j, sz = 12) => P(String(v ?? ''), { jc: [0, 5, 6].includes(j) ? 'center' : 'left', sz, before: 20, after: 20 });
+  let rows = TR(DS_COT.map(([h], j) => TC(W[j], P('{b}' + h + '{/b}', { jc: 'center', sz: 12, before: 20, after: 20 }), { v: 'center' })).join(''), true);
+  for (const d of dongDanhSach(ds)) {
+    if (d.kieu === 'viec') rows += TR(d.v.map((v, j) => TC(W[j], o(j === 6 ? gioChu(v) : v, j))).join(''));
+    else rows += TR(TC(TOT, P('{b}' + d.chu + '{/b}', { sz: 12, before: 30, after: 30 }), { span: N, fill: d.kieu === 'khoi' ? 'EDEDED' : 'F7F7F7' }));
+  }
+  rows += TR(TC(W.slice(0, 6).reduce((a, b) => a + b, 0), P('{b}Tổng cộng: ' + so2(ds.tong.so) + ' nhiệm vụ' + (ds.tong.chuaMa ? ' (chưa gắn mã sản phẩm: ' + so2(ds.tong.chuaMa) + ')' : '') + '{/b}', { sz: 12, before: 30, after: 30, jc: 'right' }), { span: 6 }) +
+    TC(W[6], P('{b}' + gioChu(ds.tong.phut) + '{/b}', { sz: 12, jc: 'center', before: 30, after: 30 })) + TC(W[7], P('', { sz: 12 })));
+  body += ds.items.length ? TBL(W, rows, true) : B('Chưa có nhiệm vụ trong ' + ds.k.day + '.');
+  if (ds.nguoi.length) {
+    body += P('{b}Tổng hợp theo người chủ trì{/b}', { sz: 13, before: 200, after: 80, keep: true });
+    const g = [700, 4600, 1800, 2000];
+    body += bang(g, ['STT', 'Người chủ trì', 'Số nhiệm vụ', 'Định mức (giờ)'], ds.nguoi.map((r, i) => [i + 1, r.ten, r.so, gioChu(r.phut)]), 12, ['center', 'left', 'center', 'center']);
+  }
+  const noiNhan = P('{u}Nơi nhận:{/u}', { sz: 14 }) + P('- Thường trực Đảng ủy xã (để báo cáo);', { sz: 12 }) + P('- Văn phòng Đảng ủy xã (để theo dõi);', { sz: 12 }) + P('- Cán bộ, công chức Ban (để thực hiện);', { sz: 12 }) + P('- Lưu Ban Xây dựng Đảng.', { sz: 12 });
+  const khoiKy = C('{b}TRƯỞNG BAN{/b}', 14) + C('', 14) + C('', 14) + C('', 14) + C('', 14) + C(opts.kyTen ? '{b}' + opts.kyTen + '{/b}' : '', 14);
+  body += P('', { sz: 14, before: 160, keep: true }) + TBL(H2, TR(TC(H2[0], noiNhan) + TC(H2[1], khoiKy)), false);
+  body += '<w:sectPr><w:headerReference w:type="default" r:id="rIdH"/><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="851" w:bottom="1134" w:left="1701" w:header="567" w:footer="567" w:gutter="0"/><w:pgNumType w:start="1"/><w:cols w:space="720"/><w:titlePg/><w:docGrid w:linePitch="360"/></w:sectPr>';
+  return body;
+}
+function excelDanhSach(ds, today, opts) {
+  const C2 = [['STT', 5], ['Mã nhiệm vụ', 13.5], ['Nhiệm vụ', 47], ['Mã sản phẩm', 12], ['Tên sản phẩm theo danh mục 342', 34], ['Số lượng', 8], ['Chủ trì', 20], ['Phối hợp', 26], ['Thời hạn', 11], ['Định mức (giờ)', 10], ['Ghi chú', 18]];
+  const W = C2.map(c => c[1]), N = W.length;
+  const cells = new Map(), merges = [], heights = new Map();
+  const put = (r, c, v, st) => { if (!cells.has(r)) cells.set(r, new Map()); cells.get(r).set(c, { v, st }); };
+  const rongGop = new Map();
+  const gop = (r, c1, c2, v, st) => { for (let j = c1; j <= c2; j++) put(r, j, j === c1 ? v : '', st); if (c2 > c1) { merges.push(cot(c1) + r + ':' + cot(c2) + r); rongGop.set(r + ':' + c1, W.slice(c1, c2 + 1).reduce((a, b) => a + b, 0)); } };
+  const trai = [0, 2], phai = [6, 8];
+  let r = 1;
+  gop(r, ...trai, CQ_TREN, K.giua); gop(r, ...phai, 'ĐẢNG CỘNG SẢN VIỆT NAM', K.dcsvn); r++;
+  gop(r, ...trai, CQ, K.giuaDam); gop(r, ...phai, DIA_DANH + ', ' + ngayDang(today), K.ngayNghieng); r++;
+  gop(r, ...trai, '*', K.giua); r += 2;
+  gop(r, 0, N - 1, 'DANH SÁCH NHIỆM VỤ ' + ds.k.day.toUpperCase() + ' CỦA BAN XÂY DỰNG ĐẢNG', K.tieuDe); heights.set(r, 21); r++;
+  gop(r, 0, N - 1, '(gắn với sản phẩm theo danh mục tại Quyết định số 342-QĐ/ĐU)', K.ngayNghieng); r += 2;
+  const dauBang = r;
+  C2.forEach(([h], j) => put(r, j, h, K.dauBang)); heights.set(r, 33); r++;
+  let stt = 0;
+  for (const g of ds.khoi) {
+    gop(r, 0, N - 1, g.so + '. ' + (g.chuaMa ? g.ten.toUpperCase() + ' (cần gắn mã trước khi gửi)' : g.ten), K.chuDam); r++;
+    g.nhom.forEach((n, j) => {
+      if (n.ten) { gop(r, 0, N - 1, (j + 1) + '. ' + n.ten, K.chuDam); r++; }
+      for (const it of n.items) {
+        const v = [++stt, it.t.id || '', it.t.title, it.p?.code || '', it.p?.title || '', it.p ? it.qty : '', it.chuTri || 'Chờ phân công', it.phoiHop || '', ngay(it.t.deadline), gioSo(it.phut), it.ghiChu];
+        v.forEach((val, c) => put(r, c, val ?? '', typeof val === 'number' ? (Number.isInteger(val) ? K.soNguyen : K.soThapPhan) : [0, 1, 3, 5, 8].includes(c) ? K.chuGiua : K.chu));
+        r++;
+      }
+    });
+  }
+  gop(r, 0, 8, 'Tổng cộng: ' + ds.tong.so + ' nhiệm vụ' + (ds.tong.chuaMa ? ' (chưa gắn mã sản phẩm: ' + ds.tong.chuaMa + ')' : ''), K.chuDam); put(r, 9, gioSo(ds.tong.phut) || 0, K.soThapPhan); put(r, 10, '', K.chu);
+  const cuoiBang = r; r += 2;
+  if (ds.nguoi.length) {
+    gop(r, 0, N - 1, 'TỔNG HỢP THEO NGƯỜI CHỦ TRÌ', K.muc); r++;
+    put(r, 0, 'STT', K.dauBang); gop(r, 1, 2, 'Người chủ trì', K.dauBang); put(r, 3, 'Số nhiệm vụ', K.dauBang); put(r, 4, 'Định mức (giờ)', K.dauBang); r++;
+    ds.nguoi.forEach((g, i) => { put(r, 0, i + 1, K.soNguyen); gop(r, 1, 2, g.ten, K.chu); put(r, 3, g.so, K.soNguyen); put(r, 4, gioSo(g.phut) || 0, K.soThapPhan); r++; });
+    r++;
+  }
+  put(r, 1, 'Nơi nhận:', K.noiNhan); put(r + 1, 1, '- Thường trực Đảng ủy xã (để báo cáo);', K.ghiChu); put(r + 2, 1, '- Văn phòng Đảng ủy xã (để theo dõi);', K.ghiChu); put(r + 3, 1, '- Cán bộ, công chức Ban (để thực hiện);', K.ghiChu); put(r + 4, 1, '- Lưu Ban Xây dựng Đảng.', K.ghiChu);
+  gop(r, ...phai, 'TRƯỞNG BAN', K.kyGiua); gop(r + 5, ...phai, opts.kyTen || '', K.kyGiua);
+  const maxR = r + 5;
+  for (const [rr, row] of cells) {
+    if (heights.has(rr)) continue;
+    let dongMax = 1;
+    for (const [c, { v, st }] of row) {
+      if (v === '' || v == null || ![K.chu, K.chuGiua].includes(st)) continue;
+      dongMax = Math.max(dongMax, String(v).split('\n').reduce((n, part) => n + Math.max(1, Math.ceil(part.length / Math.max(4, (rongGop.get(rr + ':' + c) || W[c]) * 1.05 - 1))), 0));
+    }
+    heights.set(rr, Math.min(409, Math.max(17, dongMax * 15.8 + 2)));
+  }
+  let sheetData = '';
+  for (let i = 1; i <= maxR; i++) {
+    const row = cells.get(i);
+    sheetData += '<row r="' + i + '"' + (heights.has(i) ? ' ht="' + heights.get(i) + '" customHeight="1"' : '') + '>';
+    if (row) for (const c of [...row.keys()].sort((a, b) => a - b)) {
+      const { v, st } = row.get(c), ref = cot(c) + i;
+      sheetData += typeof v === 'number' ? '<c r="' + ref + '" s="' + st + '"><v>' + v + '</v></c>' : v === '' || v == null ? '<c r="' + ref + '" s="' + st + '"/>' : '<c r="' + ref + '" s="' + st + '" t="inlineStr"><is><t xml:space="preserve">' + x(v) + '</t></is></c>';
+    }
+    sheetData += '</row>';
+  }
+  const tenTrang = 'Danh sách quý';
+  const sheet = '<worksheet xmlns="' + ns + 'spreadsheetml/2006/main" xmlns:r="' + rel + '"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:' + cot(N - 1) + maxR + '"/>' +
+    '<sheetViews><sheetView workbookViewId="0" zoomScale="90" zoomScaleNormal="90"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>' + W.map((w, j) => '<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>' +
+    '<sheetData>' + sheetData + '</sheetData>' + (merges.length ? '<mergeCells count="' + merges.length + '">' + merges.map(m => '<mergeCell ref="' + m + '"/>').join('') + '</mergeCells>' : '') +
+    '<printOptions horizontalCentered="1"/><pageMargins left="0.45" right="0.35" top="0.55" bottom="0.55" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' +
+    '<headerFooter><oddFooter>&amp;C&amp;"Times New Roman,Regular"&amp;11Trang &amp;P/&amp;N</oddFooter></headerFooter></worksheet>';
+  const main = ns + 'spreadsheetml/2006/main';
+  const z = khongThuMuc(new Zip());
+  const xml = s2 => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' + s2;
+  z.file('[Content_Types].xml', xml('<Types xmlns="' + ns + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="' + mime + 'spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="' + mime + 'spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="' + mime + 'spreadsheetml.styles+xml"/></Types>'));
+  z.file('_rels/.rels', xml('<Relationships xmlns="' + ns + 'package/2006/relationships"><Relationship Id="rId1" Type="' + rel + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'));
+  z.file('xl/_rels/workbook.xml.rels', xml('<Relationships xmlns="' + ns + 'package/2006/relationships"><Relationship Id="rId1" Type="' + rel + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + rel + '/styles" Target="styles.xml"/></Relationships>'));
+  z.file('xl/workbook.xml', xml('<workbook xmlns="' + main + '" xmlns:r="' + rel + '"><sheets><sheet name="' + tenTrang + '" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">\'' + tenTrang + '\'!$' + dauBang + ':$' + dauBang + '</definedName></definedNames></workbook>'));
+  z.file('xl/styles.xml', xml(kieu()));
+  z.file('xl/worksheets/sheet1.xml', xml(sheet));
+  void cuoiBang;
+  return z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+}
+export async function danhSachQuyFile(ext, ds, today, opts = {}) {
+  soHinh = 0;
+  if (ext === 'docx') return goiWord(wordDanhSach(ds, today, opts), 'Danh sách nhiệm vụ ' + ds.k.day);
+  return excelDanhSach(ds, today, opts);
+}
+
