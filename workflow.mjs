@@ -23,6 +23,17 @@ export const isOpen = phase => ['assigned', 'active', 'returned'].includes(phase
 export const isPending = phase => isOpen(phase) || phase === 'submitted';
 export const progressOf = task => task.phase === 'done' ? 100 : Number.isInteger(task.progress) && task.progress >= 0 && task.progress < 100 ? task.progress : null;
 export const normalize = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd').replace(/[^a-z0-9]+/g, ' ').trim();
+// v16.3: ô tài khoản ở thanh đầu trang (người dùng 14/12/2026: "Chỉ hiện 2 chữ cuối của tên", "Chức vụ dài quá, chỉ giữ Phó Trưởng ban,
+// hoặc công chức"). Họ tên, chức danh đầy đủ vẫn dùng ở Hồ sơ, phân công, danh sách tài khoản và báo cáo.
+export const tenGon = p => quanTriChung(p) ? 'Quản trị' : String(p?.label ?? '').trim().split(/\s+/).slice(-2).join(' ');
+export function chucGon(p) {
+  if (quanTriChung(p)) return 'Hệ thống';
+  const chuc = normalize(String(p?.position ?? ''));
+  // Xét cấp phó trước (kể cả viết tắt "P. Trưởng ban", "PTB") để không bao giờ hiện nhầm thành Trưởng ban
+  if (p?.role === 'deputy' || /\bpho (ban|truong ban|tb)\b|\b(p ?truong ban|ptb)\b/.test(chuc)) return 'Phó Trưởng ban';
+  if (p?.role === 'leader' || /\btruong ban\b/.test(chuc)) return 'Trưởng ban';
+  return 'Công chức';
+}
 const rules = [
   [/\bbao cao (6 thang|sau thang|nam|cuoi nam)\b/, 'CX-DSP10'],
   [/\bbao cao (so ket|tong ket|chuyen de)\b/, 'CX-DSP11'],

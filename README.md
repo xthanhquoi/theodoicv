@@ -4,6 +4,11 @@
 
 **Nơi lưu dữ liệu duy nhất là Firebase.** Bản offline (máy chủ Node, SQLite) chỉ giữ để tra cứu dữ liệu cũ; không nhập song song hai nơi.
 
+## Phiên bản 16.3 (14/12/2026)
+
+- **Thanh đầu trang luôn hiện đủ các tab.** Tài khoản có nhiều tab (Trưởng ban, Văn thư 7 tab; Quản trị 8 tab) không còn bị khuất "Danh mục 342", "Quản trị". Trang đo chỗ trống thật và tự thu gọn từng bước; màn hẹp thì thanh tab xuống hàng riêng. Trên điện thoại thanh tab cuộn ngang, tab đang mở luôn nằm trong tầm nhìn.
+- **Ô tài khoản gọn**: chỉ hiện 2 chữ cuối của tên và chức vụ ngắn (Trưởng ban, Phó Trưởng ban, Công chức). Họ tên, chức danh đầy đủ hiện khi rê chuột vào ô, ở trang Hồ sơ, danh sách tài khoản và báo cáo.
+
 ## Phiên bản 16.2 (14/12/2026)
 
 - Tranh minh họa ở khung Góc điều hành (Bảng phân công) đứng yên một chỗ bên phải khi chuyển động, không còn hiện ở giữa rồi nhảy sang phải.
@@ -43,7 +48,7 @@
 
 ## Bảo mật
 
-An toàn của dữ liệu nằm ở **quy tắc Firestore** (đăng trong Firebase Console), không nằm ở mã trang. Các bản 16.0, 16.1, 16.2 dùng nguyên quy tắc v15.7 (không phải đăng lại quy tắc).
+An toàn của dữ liệu nằm ở **quy tắc Firestore** (đăng trong Firebase Console), không nằm ở mã trang. Các bản 16.0 đến 16.3 dùng nguyên quy tắc v15.7 (không phải đăng lại quy tắc).
 
 Mật khẩu mặc định cài trong thuộc tính tập lệnh của máy chủ Apps Script, không ghi trong mã trang và kho này. Sau khi đặt lại, báo trực tiếp cho người dùng và nhắc đổi ngay: trước khi đổi, ai biết mật khẩu mặc định cũng vào được tài khoản đó.
 

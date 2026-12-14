@@ -519,7 +519,7 @@ header .top nav a.selected .icon{opacity:1;color:var(--v16-gold-l)}
 header .session{margin-left:0;flex-wrap:nowrap;gap:8px;justify-content:flex-end}
 header .session .identityLink{background:#ffffff14;border-radius:12px;padding:5px 12px 5px 6px;min-height:42px;gap:9px;box-shadow:inset 0 0 0 1px #ffffff1f}
 header .session .identityLink:hover{background:#ffffff26}
-header .session .identityLink>span:not(.portrait){font-size:14px;font-weight:650;line-height:1.2;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+header .session .identityLink>span:not(.portrait){font-size:14px;font-weight:650;line-height:1.2;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis}
 header .session .identityLink small{color:var(--v16-gold-l);font-size:12px;font-weight:500;margin-top:2px;overflow:hidden;text-overflow:ellipsis}
 header .session .portrait{width:32px;height:32px;margin:0;background:linear-gradient(180deg,#ffe7b0,#f3cd7c);color:#5a0c1b;font-size:13px;box-shadow:0 0 0 2px #ffffff40}
 header .session .logout{min-height:42px;border-radius:10px;border:1px solid #ffffff38;background:#ffffff0f;color:#fff;padding:8px 12px}
@@ -529,23 +529,41 @@ header .bell>summary{width:42px;height:42px;border-radius:11px;background:#fffff
 header .bell>summary:hover{background:#ffffff26}
 @media(min-width:901px){header{position:sticky;top:0;z-index:40}}
 header .session .portrait{display:inline-grid!important}
-/* menu dài (quản lý: 7–8 mục) → dưới 1500 px ẩn biểu tượng menu và họ tên (giữ ảnh đại diện); menu ngắn (cán bộ) → ẩn họ tên dưới 1280 px */
-@media(max-width:1499px){header .top:has(nav>a:nth-child(5)) .identityLink>span:not(.portrait){display:none!important}header .top:has(nav>a:nth-child(5)) .identityLink{padding:4px}header .top:has(nav>a:nth-child(5)) nav a .icon{display:none}header .top nav a{padding:9px 11px}}
-@media(max-width:1279px){header .session .identityLink>span:not(.portrait){display:none!important}header .session .identityLink{padding:4px}}
-@media(max-width:1060px){header .top{gap:12px;padding:8px 18px}header .brand>span{font-size:14px}}
+/* v16.3: thu gọn theo CHỖ TRỐNG THẬT, không theo mốc cố định. cloud-app.mjs vuaDauTrang() thử từng bậc, ghi vào data-vua tới khi mọi tab hiện đủ:
+   gon = bỏ biểu tượng tab · sat = thu khoảng cách · thoat = nút Thoát chỉ còn biểu tượng · an = ẩn chữ ở ô tài khoản (còn vòng tròn 2 chữ cái)
+   hai = thanh tab xuống hàng riêng · cuon = cuộn ngang, mờ ở mép còn tab (điện thoại nhiều tab) */
+header .top[data-vua~=gon] nav a{padding:9px 11px}
+header .top[data-vua~=gon] nav a .icon{display:none}
+header .top[data-vua~=sat]{gap:14px}
+header .top[data-vua~=sat] nav{gap:0}
+header .top[data-vua~=sat] nav a{padding:9px 8px;font-size:13.5px}
+header .top[data-vua~=thoat] .logout{font-size:0;gap:0;padding:8px 10px}
+header .top[data-vua~=thoat] .logout .icon{width:20px;height:20px}
+header .top[data-vua~=an] .identityLink{padding:4px}
+header .top[data-vua~=an] .identityLink>span:not(.portrait){display:none!important}
+header .top[data-vua~=hai]{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand session" "nav nav";gap:6px 12px;padding-bottom:5px}
+header .top[data-vua~=hai]>.brand{grid-area:brand}
+header .top[data-vua~=hai]>.session{grid-area:session}
+header .top[data-vua~=hai]>nav{grid-area:nav;margin:0 -11px}
+@media(max-width:1060px){header .top{padding:8px 18px}header .brand>span{font-size:14px}}
 @media(max-width:900px){
   header .top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand session" "nav nav";padding:8px 14px 0;gap:6px 10px}
   header .top>.brand{grid-area:brand}
   header .top>.session{grid-area:session;margin:0;flex-wrap:nowrap}
-  header .top>nav{grid-area:nav;width:auto;margin:0 -14px;padding:2px 40px 8px 10px;flex-wrap:nowrap;-webkit-mask-image:linear-gradient(90deg,#000 86%,#0000);mask-image:linear-gradient(90deg,#000 86%,#0000)}
-  header .top nav a .icon,header .top:has(nav>a:nth-child(5)) nav a .icon{display:inline-block}
-  header .top nav a{padding:8px 11px;min-height:40px;font-size:14px}
+  header .top>nav,header .top[data-vua~=hai]>nav{grid-area:nav;width:auto;margin:0 -14px;padding:2px 10px 8px;flex-wrap:nowrap}
+  header .top[data-vua~=hai]{padding-bottom:0}
+  header .top[data-vua~=cuon]>nav{padding-right:40px;-webkit-mask-image:linear-gradient(90deg,#000 86%,#0000);mask-image:linear-gradient(90deg,#000 86%,#0000)}
+  header .top[data-vua~=cuon][data-da-cuon]>nav{-webkit-mask-image:linear-gradient(90deg,#0000,#000 12%,#000 86%,#0000);mask-image:linear-gradient(90deg,#0000,#000 12%,#000 86%,#0000)}
+  header .top nav a{padding:8px 11px;min-height:40px}
   header .brand .flag{width:36px}
   header .session .logout{font-size:0;gap:0;padding:8px 10px}
   header .session .logout .icon{width:20px;height:20px}
   header .bell>summary,header .session .identityLink,header .session .logout{min-height:40px;height:40px}
+  header .session .identityLink{padding:3px 12px 3px 4px}
   header .bell>summary{width:40px}
 }
+/* điện thoại: hàng đầu không đủ chỗ cho chữ, ô tài khoản còn vòng tròn 2 chữ cái */
+@media(max-width:600px){header .session .identityLink{padding:4px}header .session .identityLink>span:not(.portrait){display:none!important}}
 @media(max-width:380px){header .brand small{letter-spacing:.04em}header .brand>span{font-size:13px}}
 .pw-reminder{background:linear-gradient(90deg,#fff2cc,#ffe3a1);color:#4a1020}
 

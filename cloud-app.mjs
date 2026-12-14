@@ -1,17 +1,17 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, inMemoryPersistence, browserSessionPersistence, indexedDBLocalPersistence, setPersistence, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import { config, mayChuMatKhau } from './firebase-config.mjs?v=16.2';
-import { render, CO_TRANG } from './view.mjs?v=16.2';
-import { animateArtwork, animateIllustrations } from './motion.mjs?v=16.2';
-import { applyAction, publish, filterTasks, publicView, manages, today, status, danhSachQuy } from './model.mjs?v=16.2';
-import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec, msOf, congDoan, khoang, soGioThuc, trangThaiPhan, chuaNhanViec, kyQuy, dauHieuMat } from './workflow.mjs?v=16.2';
-import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=16.2';
-import { audit } from './ra-soat.mjs?v=16.2';
-import { icon } from './icons.mjs?v=16.2';
+import { config, mayChuMatKhau } from './firebase-config.mjs?v=16.3';
+import { render, CO_TRANG } from './view.mjs?v=16.3';
+import { animateArtwork, animateIllustrations } from './motion.mjs?v=16.3';
+import { applyAction, publish, filterTasks, publicView, manages, today, status, danhSachQuy } from './model.mjs?v=16.3';
+import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec, msOf, congDoan, khoang, soGioThuc, trangThaiPhan, chuaNhanViec, kyQuy, dauHieuMat } from './workflow.mjs?v=16.3';
+import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=16.3';
+import { audit } from './ra-soat.mjs?v=16.3';
+import { icon } from './icons.mjs?v=16.3';
 
 const area = document.querySelector('#cloud-app');
-const catalog = await fetch('./catalog.json?v=16.2').then(r => r.json());
+const catalog = await fetch('./catalog.json?v=16.3').then(r => r.json());
 const app = initializeApp(config, 'theo-doi-cong-viec');
 const auth = getAuth(app), db = getFirestore(app);
 const paths = { people: 'tdcv_nguoi', tasks: 'tdcv_nhiemvu', board: 'tdcv_bangphancong', log: 'tdcv_nhatky', hoso: 'tdcv_hoso' };
@@ -216,6 +216,27 @@ lenDau.addEventListener('click', () => {
   scrollTo({ top: 0, behavior: 'smooth' });
   setTimeout(() => (document.querySelector('main h1') || document.querySelector('main'))?.focus?.({ preventScroll: true }), 400);
 });
+// ---- v16.3: thanh đầu trang tự thu gọn theo chỗ trống thật, không để tab nào bị khuất ----
+// Số tab khác nhau theo quyền (cán bộ 4, Trưởng ban 7, Quản trị 8), bề rộng còn tùy tên người, cỡ màn và mức phóng to của trình duyệt.
+// Mốc cố định của v16.0 làm mất tab "Danh mục 342", "Quản trị" của tài khoản kiêm quản trị. Nay thử từng bậc (CSS mục 1, [data-vua~=…])
+// cho tới khi vừa: bỏ biểu tượng → thu khoảng cách → nút Thoát còn biểu tượng → ẩn chữ ở ô tài khoản → thanh tab xuống hàng riêng → cuộn ngang (điện thoại).
+const BAC_MOT_HANG = ['', 'gon', 'gon sat', 'gon sat thoat', 'gon sat thoat an'], BAC_HAI_HANG = ['hai', 'hai gon', 'hai gon sat', 'hai cuon'];
+let rongDaDo = 0;
+function vuaDauTrang() {
+  const top = area.querySelector('header .top'), nav = top?.querySelector('nav');
+  rongDaDo = document.documentElement.clientWidth;
+  if (!nav) return;
+  for (const bac of matchMedia('(max-width:900px)').matches ? BAC_HAI_HANG : [...BAC_MOT_HANG, ...BAC_HAI_HANG]) {
+    top.dataset.vua = bac;
+    if (nav.scrollWidth <= nav.clientWidth) return;
+  }
+  // Điện thoại, nhiều tab: thanh cuộn ngang – đưa tab đang mở vào giữa để luôn nhìn thấy
+  const dang = nav.querySelector('[aria-current=page]');
+  if (dang) nav.scrollLeft += dang.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - dang.offsetWidth) / 2;
+  const moMep = () => top.toggleAttribute('data-da-cuon', nav.scrollLeft > 8);
+  nav.onscroll = moMep; moMep();
+}
+new ResizeObserver(() => { if (document.documentElement.clientWidth !== rongDaDo) requestAnimationFrame(vuaDauTrang); }).observe(document.documentElement);
 // Số nhiệm vụ mỗi trang: chọn ở góc dưới bên phải vùng danh sách, nhớ cho các lần sau (trên máy này)
 function soDong(url) {
   const chon = Number(url.searchParams.get('so'));
@@ -302,6 +323,7 @@ function draw() {
   const stopLogin = animateArtwork(area), stopArt = animateIllustrations(area);
   destroyMotion = () => { stopLogin(); stopArt(); };
   capNhatLenDau();
+  vuaDauTrang();
 }
 // Ô "Sản phẩm theo phụ lục 342" (v15.3, 07/12/2026): gõ mã hoặc tên (không dấu cũng được) → danh sách gợi ý theo danh mục,
 // chọn bằng chạm, chuột hoặc phím mũi tên + Enter; có thể để trống. Dòng dưới ô cho biết thời gian tối đa theo định mức.
@@ -521,7 +543,7 @@ function csv(q) {
 }
 async function exportOffice(ext, q) {
   if (!manages(profile)) return;
-  const { office, types } = await import('./office.mjs?v=16.2');
+  const { office, types } = await import('./office.mjs?v=16.3');
   // v15.7: báo cáo theo thể thức văn bản của Đảng; người ký: Trưởng ban (tài khoản Trưởng ban đang hoạt động)
   const truongBan = people.find(p => p.active && p.role === 'leader');
   download(await office(ext, selectedRows(q), q, people, today(), { kind: 'ban', kyTen: truongBan?.label || '' }), types[ext], 'bao-cao-' + today() + '.' + ext);
@@ -543,7 +565,7 @@ const saoLuuCuoi = () => { try { return localStorage.getItem(SAO_LUU_KEY) || '';
 // v16.0: xuất Danh sách nhiệm vụ quý (Word, Excel) theo thể thức; người ký: Trưởng ban đang hoạt động
 async function xuatDanhSachQuy(ext, q) {
   if (!manages(profile)) return;
-  const { danhSachQuyFile, types } = await import('./office.mjs?v=16.2');
+  const { danhSachQuyFile, types } = await import('./office.mjs?v=16.3');
   const date = today(), ds = danhSachQuy(tasks, catalog, kyQuy(q.get('ky'), date), date);
   const truongBan = people.find(p => p.active && p.role === 'leader');
   download(await danhSachQuyFile(ext, ds, date, { kyTen: truongBan?.label || '' }), types[ext], 'danh-sach-nhiem-vu-quy-' + ds.k.quy + '-' + ds.k.nam + '.' + ext);
