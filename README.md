@@ -4,6 +4,11 @@
 
 **Nơi lưu dữ liệu duy nhất là Firebase.** Bản offline (máy chủ Node, SQLite) chỉ giữ để tra cứu dữ liệu cũ; không nhập song song hai nơi.
 
+## Phiên bản 16.2 (14/12/2026)
+
+- Tranh minh họa ở khung Góc điều hành (Bảng phân công) đứng yên một chỗ bên phải khi chuyển động, không còn hiện ở giữa rồi nhảy sang phải.
+- Trang Lịch: cụm nút Tháng trước, Tháng này, Tháng sau nhỏ hơn 20% và nằm bên trái tranh, không đè lên tranh; trên điện thoại ba nút nằm gọn một hàng.
+
 ## Phiên bản 16.1 (14/12/2026)
 
 - **Đặt lại mật khẩu mặc định** (trang Quản trị, mở tên người dùng trong danh sách tài khoản): tài khoản được chọn về mật khẩu mặc định, bị đăng xuất ở mọi máy và phải đặt mật khẩu riêng ngay khi đăng nhập lại. Lần đặt lại ghi vào Nhật ký cập nhật. Không đặt lại được mật khẩu của chính mình (đổi ở trang Hồ sơ) và của tài khoản đang khóa.
@@ -38,7 +43,7 @@
 
 ## Bảo mật
 
-An toàn của dữ liệu nằm ở **quy tắc Firestore** (đăng trong Firebase Console), không nằm ở mã trang. Bản 16.0 và 16.1 dùng nguyên quy tắc v15.7 (không phải đăng lại quy tắc).
+An toàn của dữ liệu nằm ở **quy tắc Firestore** (đăng trong Firebase Console), không nằm ở mã trang. Các bản 16.0, 16.1, 16.2 dùng nguyên quy tắc v15.7 (không phải đăng lại quy tắc).
 
 Mật khẩu mặc định cài trong thuộc tính tập lệnh của máy chủ Apps Script, không ghi trong mã trang và kho này. Sau khi đặt lại, báo trực tiếp cho người dùng và nhắc đổi ngay: trước khi đổi, ai biết mật khẩu mặc định cũng vào được tài khoản đó.
 

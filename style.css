@@ -553,16 +553,24 @@ header .session .portrait{display:inline-grid!important}
 main .hero{background:none!important;border:0;box-shadow:none!important;color:var(--v16-ink);padding:2px 0 0;border-radius:0;margin:0 0 18px;overflow:visible}
 main .hero::before,main .hero::after{display:none!important}
 main .hero .title{margin:0 0 10px}
-main .hero.has-art{padding-right:0}
-main .hero .hero-art{width:88px;height:auto;top:-4px;right:0;translate:none}
-main .hero.has-art .title>div:first-child{padding-right:96px;min-height:0}
+main .hero.has-art{padding-right:0;--tranh:88px}
+main .hero .hero-art{width:var(--tranh);height:auto;top:-4px;right:0;translate:none}
+/* v16.2: chừa chỗ cho tranh trên cả hàng tiêu đề, để cụm nút bên phải không đè lên tranh; 20 px = phần hạt bay ra ngoài tranh khi xoay (motion.mjs VIEN) */
+main .hero.has-art .title{padding-right:calc(var(--tranh) + 20px)}
+main .hero.has-art .title>div:first-child{padding-right:0;min-height:0}
+/* v16.2: cụm nút Tháng trước / Tháng này / Tháng sau (trang Lịch) nhỏ hơn nút thường 20% */
+.cum-thang{gap:7px}
+.cum-thang>.button{min-height:0;padding:6px 8px;gap:6px;font-size:12px;line-height:18px}
+.cum-thang>.button .icon{width:14px;height:14px}
 .eyebrow,main .hero .eyebrow{color:var(--v16-brand);font-size:12px;font-weight:750;letter-spacing:.09em}
 .title h1,main .hero h1{color:var(--v16-ink);font-size:clamp(24px,2.5vw,32px);letter-spacing:-.022em;line-height:1.2;font-weight:750}
 main .hero-meta span{color:var(--v16-ink-2);border:1px solid var(--v16-line);background:#fff;border-radius:999px;padding:3px 10px;font-size:13px}
 main .hero-meta span .icon{color:var(--v16-brand)}
 .title{margin-bottom:18px;gap:14px}
 .title.has-art .title-art{width:64px;height:64px}
-@media(max-width:700px){main{padding-top:16px}main .hero .hero-art{width:64px}main .hero.has-art .title>div:first-child{padding-right:70px}.title h1,main .hero h1{font-size:24px}}
+@media(max-width:850px){.cum-thang>.button{min-height:40px}}
+/* điện thoại: tranh nhỏ ở góc phải cạnh tiêu đề, cụm nút tháng xuống hàng riêng bên dưới */
+@media(max-width:700px){main{padding-top:16px}main .hero.has-art{--tranh:64px}main .hero.has-art .title{flex-wrap:wrap;padding-right:0}main .hero.has-art .title>div:first-child{padding-right:70px}.cum-thang{flex:1 0 100%}.title h1,main .hero h1{font-size:24px}}
 
 /* ---- 3. Thẻ số liệu, biểu tượng ---- */
 .sticker{width:36px;height:36px}
@@ -643,9 +651,11 @@ label{color:#2b3140}
 .insights .vizIntro>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
 .insights .vizIntro h2{margin:0;font-size:24px}
 .insights .vizIntro p{margin:0;flex-basis:100%;color:#f3dfe3}
-.insights .vizIntro img{width:110px;margin-left:auto}
+.insights .vizIntro img{width:110px;height:86px}
+/* v16.2: khi tranh chuyển động, ảnh tạm ẩn và canvas (.art-canvas, motion.mjs) đứng thay. Vị trí phải đặt cho CẢ HAI, nếu không tranh hiện ở giữa rồi nhảy sang phải mỗi vòng 7 giây */
+.insights .vizIntro :is(img,.art-canvas){flex:none;margin-left:auto}
 .insights>div{border-radius:16px;border-color:var(--v16-line);box-shadow:var(--v16-shadow)}
-@media(max-width:700px){.insights{grid-template-columns:1fr}.insights .vizIntro img{width:76px}}
+@media(max-width:700px){.insights{grid-template-columns:1fr}.insights .vizIntro img{width:76px;height:60px}}
 .focus-heading h2{font-size:17px}
 .stage-board .stage-column{background:#f7f8fa;border-color:var(--v16-line)}
 
