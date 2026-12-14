@@ -4,6 +4,12 @@
 
 **Nơi lưu dữ liệu duy nhất là Firebase.** Bản offline (máy chủ Node, SQLite) chỉ giữ để tra cứu dữ liệu cũ; không nhập song song hai nơi.
 
+## Phiên bản 16.1 (14/12/2026)
+
+- **Đặt lại mật khẩu mặc định** (trang Quản trị, mở tên người dùng trong danh sách tài khoản): tài khoản được chọn về mật khẩu mặc định, bị đăng xuất ở mọi máy và phải đặt mật khẩu riêng ngay khi đăng nhập lại. Lần đặt lại ghi vào Nhật ký cập nhật. Không đặt lại được mật khẩu của chính mình (đổi ở trang Hồ sơ) và của tài khoản đang khóa.
+- Việc đổi mật khẩu của người khác do một máy chủ nhỏ trên Google Apps Script của chủ dự án Firebase thực hiện (địa chỉ ở `firebase-config.mjs`). Máy chủ tự kiểm tra lại quyền Quản trị của người gọi trước khi làm.
+- Biểu mẫu báo lỗi ngay tại chỗ vừa bấm; lý do bị đăng xuất luôn hiện đúng ở màn đăng nhập.
+
 ## Phiên bản 16.0 (13/12/2026)
 
 - **Độ mật văn bản đến**: khi tiếp nhận, Văn thư chọn độ mật. Văn bản Mật, Tối mật, Tuyệt mật không nhập trích yếu, căn cứ; hệ thống chỉ lưu số đến trong sổ văn bản mật, người chủ trì, thời hạn, tiến độ. Việc mật không có ô ghi chú, tóm tắt, sản phẩm, liên kết; nội dung quản lý trên hồ sơ giấy tại Văn thư. Việc mật nhận biết qua tiêu đề bắt đầu bằng `[MẬT]`, quy tắc Firestore không đổi.
@@ -23,7 +29,7 @@
 | `ra-soat.mjs` | Rà soát dữ liệu (trang Quản trị) |
 | `office.mjs`, `zip.mjs` | Xuất Word, Excel, CSV (`zip.mjs` là JSZip 3.10.1, giấy phép ở `JSZIP-LICENSE.md`) |
 | `style.css`, `icons.mjs`, `motion.mjs` | Giao diện, biểu tượng, chuyển động |
-| `firebase-config.mjs` | Cấu hình web của dự án Firebase (mã định danh công khai, không phải mật khẩu) |
+| `firebase-config.mjs` | Cấu hình web của dự án Firebase và địa chỉ máy chủ đặt lại mật khẩu (mã định danh công khai, không phải mật khẩu) |
 | `catalog.json` | Danh mục 108 sản phẩm (mã, phút định mức, căn cứ) và 25 nội dung giờ bổ sung |
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Cài lên màn hình điện thoại |
 | `anh-chia-se.jpg` | Ảnh xem trước khi gửi liên kết qua Zalo, Facebook |
@@ -32,8 +38,10 @@
 
 ## Bảo mật
 
-An toàn của dữ liệu nằm ở **quy tắc Firestore** (đăng trong Firebase Console), không nằm ở mã trang. Bản 16.0 dùng nguyên quy tắc v15.7 (không phải đăng lại quy tắc).
+An toàn của dữ liệu nằm ở **quy tắc Firestore** (đăng trong Firebase Console), không nằm ở mã trang. Bản 16.0 và 16.1 dùng nguyên quy tắc v15.7 (không phải đăng lại quy tắc).
 
-Không đưa lên kho: phiếu mật khẩu, tệp JSON sao lưu dữ liệu, tệp thử nghiệm (`thu-nghiem.html`), khóa dịch vụ Firebase.
+Mật khẩu mặc định cài trong thuộc tính tập lệnh của máy chủ Apps Script, không ghi trong mã trang và kho này. Sau khi đặt lại, báo trực tiếp cho người dùng và nhắc đổi ngay: trước khi đổi, ai biết mật khẩu mặc định cũng vào được tài khoản đó.
+
+Không đưa lên kho: mật khẩu mặc định, phiếu mật khẩu, tệp JSON sao lưu dữ liệu, tệp thử nghiệm (`thu-nghiem.html`), khóa dịch vụ Firebase.
 
 Không nhập nội dung văn bản có độ mật lên hệ thống (Luật Bảo vệ bí mật nhà nước 2025): chọn độ mật khi tiếp nhận.

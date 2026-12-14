@@ -1,17 +1,17 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, inMemoryPersistence, browserSessionPersistence, indexedDBLocalPersistence, setPersistence, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import { config } from './firebase-config.mjs?v=16.0';
-import { render, CO_TRANG } from './view.mjs?v=16.0';
-import { animateArtwork, animateIllustrations } from './motion.mjs?v=16.0';
-import { applyAction, publish, filterTasks, publicView, manages, today, status, danhSachQuy } from './model.mjs?v=16.0';
-import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec, msOf, congDoan, khoang, soGioThuc, trangThaiPhan, chuaNhanViec, kyQuy, dauHieuMat } from './workflow.mjs?v=16.0';
-import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=16.0';
-import { audit } from './ra-soat.mjs?v=16.0';
-import { icon } from './icons.mjs?v=16.0';
+import { config, mayChuMatKhau } from './firebase-config.mjs?v=16.1';
+import { render, CO_TRANG } from './view.mjs?v=16.1';
+import { animateArtwork, animateIllustrations } from './motion.mjs?v=16.1';
+import { applyAction, publish, filterTasks, publicView, manages, today, status, danhSachQuy } from './model.mjs?v=16.1';
+import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec, msOf, congDoan, khoang, soGioThuc, trangThaiPhan, chuaNhanViec, kyQuy, dauHieuMat } from './workflow.mjs?v=16.1';
+import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=16.1';
+import { audit } from './ra-soat.mjs?v=16.1';
+import { icon } from './icons.mjs?v=16.1';
 
 const area = document.querySelector('#cloud-app');
-const catalog = await fetch('./catalog.json?v=16.0').then(r => r.json());
+const catalog = await fetch('./catalog.json?v=16.1').then(r => r.json());
 const app = initializeApp(config, 'theo-doi-cong-viec');
 const auth = getAuth(app), db = getFirestore(app);
 const paths = { people: 'tdcv_nguoi', tasks: 'tdcv_nhiemvu', board: 'tdcv_bangphancong', log: 'tdcv_nhatky', hoso: 'tdcv_hoso' };
@@ -54,15 +54,19 @@ function listen(group, handler, onError) {
     visibleUpdate();
   });
 }
+// v16.1: dừng các luồng đọc rồi mới đăng xuất, nếu không lỗi mất quyền đọc của chúng có thể ghi đè dòng báo vừa đặt
+const dangXuat = () => { subscriptions.forEach(stop => stop()); subscriptions = []; return signOut(auth); };
 function subscribe(uid) {
   subscriptions.push(onSnapshot(ref('people', uid), snap => {
     const p = snap.data();
     if (!profile && p?.active) { location.reload(); return; }
     if (!profile) return;
-    if (!p?.active || p.role !== profile.role || p.label !== profile.label) {
+    // v16.1: Quản trị vừa đặt lại mật khẩu → phiên đang mở ở mọi máy thoát ngay
+    const datLai = !!p?.datLai && p.datLai !== profile.datLai;
+    if (!p?.active || p.role !== profile.role || p.label !== profile.label || datLai) {
       profile = null; tasks = []; people = []; events = []; board = [];
-      banner = 'Quyền truy cập của tài khoản vừa thay đổi. Vui lòng đăng nhập lại.';
-      signOut(auth); visit('/login');
+      banner = p?.active && datLai ? 'Quản trị vừa đặt lại mật khẩu của tài khoản này. Đăng nhập lại bằng mật khẩu Quản trị cung cấp.' : 'Quyền truy cập của tài khoản vừa thay đổi. Vui lòng đăng nhập lại.';
+      dangXuat(); visit('/login');
     } else if (p.position !== profile.position) { profile = { ...p, name: uid }; visibleUpdate(); }
   }, () => {}));
   if (!profile) return;
@@ -272,7 +276,9 @@ function draw() {
     if (Date.now() < khoaDen) apKhoa();
   } else {
     const top = (context.error ? '<p role="alert" class="error">' + esc(context.error) + '</p>' : '') + (context.notice ? '<p role="status" class="notice-line">' + esc(context.notice) + '</p>' : '');
-    if (!info.changed && !skip) {
+    // v16.1: mật khẩu vừa được Quản trị đặt lại về mặc định → phải đặt mật khẩu riêng, không có nút "Để sau"
+    if (!info.changed && profile.datLai) main.innerHTML = '<div class="firstPass">' + top + changeForm(true, true) + '</div>';
+    else if (!info.changed && !skip) {
       main.innerHTML = '<div class="firstPass">' + top + changeForm(true) + '<button id="later" type="button">Để sau trong phiên này</button></div>';
       main.querySelector('#later').onclick = () => { skip = true; draw(); };
     } else if (path === '/profile') main.innerHTML = top + profilePage(profile, info, auth.currentUser?.email || '', common.role);
@@ -353,13 +359,14 @@ function productPicker(root) {
     update();
   }
 }
-function notify(message, ok = false) {
+// tai (v16.1): biểu mẫu vừa gửi → báo ngay trong biểu mẫu đó (nút bị khóa lúc chờ làm mất con trỏ, dòng báo trước đây rơi lên biểu mẫu đầu trang)
+function notify(message, ok = false, tai = null) {
   // v15.8: chỉ giữ một dòng báo – báo mới thay báo cũ, không chồng nhiều khung cảnh báo khi thao tác lỗi nhiều lần
   for (const cu of area.querySelectorAll('[data-bao]')) cu.remove();
   if (!profile && area.querySelector('.login-msg')) return baoDangNhap(message, ok ? 'ok' : 'loi');
   const node = document.createElement('p'); node.className = ok ? 'notice-line' : 'error'; node.setAttribute('role', ok ? 'status' : 'alert'); node.dataset.bao = '1';
   node.textContent = message;
-  const form = area.querySelector('form:focus-within') || area.querySelector('main form');
+  const form = (tai?.isConnected && tai.matches('main form:not(.inline-form)') ? tai : null) ||area.querySelector('form:focus-within') || area.querySelector('main form');
   (form || area.querySelector('main') || area).prepend(node);
   node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
@@ -514,7 +521,7 @@ function csv(q) {
 }
 async function exportOffice(ext, q) {
   if (!manages(profile)) return;
-  const { office, types } = await import('./office.mjs?v=16.0');
+  const { office, types } = await import('./office.mjs?v=16.1');
   // v15.7: báo cáo theo thể thức văn bản của Đảng; người ký: Trưởng ban (tài khoản Trưởng ban đang hoạt động)
   const truongBan = people.find(p => p.active && p.role === 'leader');
   download(await office(ext, selectedRows(q), q, people, today(), { kind: 'ban', kyTen: truongBan?.label || '' }), types[ext], 'bao-cao-' + today() + '.' + ext);
@@ -536,7 +543,7 @@ const saoLuuCuoi = () => { try { return localStorage.getItem(SAO_LUU_KEY) || '';
 // v16.0: xuất Danh sách nhiệm vụ quý (Word, Excel) theo thể thức; người ký: Trưởng ban đang hoạt động
 async function xuatDanhSachQuy(ext, q) {
   if (!manages(profile)) return;
-  const { danhSachQuyFile, types } = await import('./office.mjs?v=16.0');
+  const { danhSachQuyFile, types } = await import('./office.mjs?v=16.1');
   const date = today(), ds = danhSachQuy(tasks, catalog, kyQuy(q.get('ky'), date), date);
   const truongBan = people.find(p => p.active && p.role === 'leader');
   download(await danhSachQuyFile(ext, ds, date, { kyTen: truongBan?.label || '' }), types[ext], 'danh-sach-nhiem-vu-quy-' + ds.k.quy + '-' + ds.k.nam + '.' + ext);
@@ -694,8 +701,8 @@ area.addEventListener('submit', async event => {
       if (!u || !profile || next.length < 10 || next !== fields.get('repeat') || next === fields.get('current')) throw Error('Chọn mật khẩu mới từ 10 ký tự, khác mật khẩu cũ và nhập lại chính xác.');
       await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, String(fields.get('current'))));
       await updatePassword(u, next);
-      try { await setDoc(doc(db, paths.hoso, u.uid), { changed: true }, { merge: true }); } catch { await signOut(auth); banner = 'Mật khẩu đã đổi nhưng chưa lưu được trạng thái. Hãy đăng nhập bằng mật khẩu mới.'; visit('/login'); return; }
-      await signOut(auth); say('Đã đổi mật khẩu. Vui lòng đăng nhập lại.'); visit('/login'); return;
+      try { await setDoc(doc(db, paths.hoso, u.uid), { changed: true }, { merge: true }); } catch { await dangXuat(); banner = 'Mật khẩu đã đổi nhưng chưa lưu được trạng thái. Hãy đăng nhập bằng mật khẩu mới.'; visit('/login'); return; }
+      await dangXuat(); say('Đã đổi mật khẩu. Vui lòng đăng nhập lại.'); visit('/login'); return;
     }
     if (target === '/recovery-email') {
       const u = auth.currentUser, email = String(fields.get('email') || '').trim().toLowerCase();
@@ -705,9 +712,10 @@ area.addEventListener('submit', async event => {
       say('Đã gửi thư xác nhận tới ' + email + '. Mở thư, bấm liên kết, sau đó đăng nhập bằng email này.'); draw(); return;
     }
     if (target === '/login') await dangNhap(formEl, fields, button);
-    else if (target === '/logout') { await signOut(auth); visit('/login'); }
+    else if (target === '/logout') { await dangXuat(); visit('/login'); }
     else if (target === '/migrate') await migrate(fields);
     else if (target === '/admin') await account(fields);
+    else if (target === '/dat-lai-mat-khau') await datLaiMatKhau(fields, button);
     else if (target === '/task') await save(fields);
   } catch (error) {
     notify(['/password', '/recovery-email'].includes(target) && ['auth/invalid-credential', 'auth/wrong-password'].includes(error.code) ? 'Mật khẩu hiện tại chưa đúng. Nhập lại mật khẩu đang dùng.' :
@@ -716,7 +724,7 @@ area.addEventListener('submit', async event => {
       error.code === 'auth/network-request-failed' ? 'Không kết nối được máy chủ. Kiểm tra mạng.' :
       error.code === 'auth/requires-recent-login' ? 'Cần đăng nhập lại trước khi thực hiện thao tác này.' :
       error.code?.startsWith('auth/') ? 'Firebase từ chối thao tác (' + error.code + ').' :
-      error.code === 'permission-denied' ? 'Firebase từ chối thao tác. Nhiệm vụ có thể vừa thay đổi hoặc quy tắc Firestore chưa cập nhật bản v15.' : error.message);
+      error.code === 'permission-denied' ? 'Firebase từ chối thao tác. Nhiệm vụ có thể vừa thay đổi hoặc quy tắc Firestore chưa cập nhật bản v15.' : error.message, false, formEl);
   } finally { if (button && !button.dataset.giu && !button.dataset.khoa) button.disabled = false; }
 });
 
@@ -728,10 +736,11 @@ function tempPassword() {
   const s = chars.join('');
   return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8, 12);
 }
-function showSlip({ login, label, role, temp }) {
+// datLai: phiếu đặt lại mật khẩu (v16.1); không có: phiếu cấp tài khoản mới
+function showSlip({ login, label, role, temp, datLai, canhBao }) {
   const dlg = document.createElement('dialog'); dlg.className = 'slip';
   const site = location.origin + location.pathname;
-  dlg.innerHTML = '<div class="slip-paper"><small>BAN XÂY DỰNG ĐẢNG · ĐẢNG ỦY XÃ THẠNH QUỚI</small><h2>Phiếu tài khoản Theo dõi công việc</h2><dl><dt>Họ và tên</dt><dd>' + esc(label) + '</dd><dt>Quyền</dt><dd>' + esc(role) + '</dd><dt>Tên đăng nhập</dt><dd><b>' + esc(login) + '</b></dd><dt>Mật khẩu tạm</dt><dd><b class="mono">' + esc(temp) + '</b></dd><dt>Địa chỉ</dt><dd>' + esc(site) + '</dd></dl><p>Đăng nhập lần đầu, hệ thống yêu cầu đặt mật khẩu riêng từ 10 ký tự. Không chia sẻ phiếu này; hủy phiếu sau khi đổi mật khẩu.</p></div><p class="slip-warn">Mật khẩu tạm chỉ hiển thị một lần. In hoặc ghi lại trước khi đóng.</p><div class="actions"><button type="button" class="primary" data-slip-print>In phiếu</button><button type="button" data-slip-close>Đã ghi lại, đóng</button></div>';
+  dlg.innerHTML = '<div class="slip-paper"><small>BAN XÂY DỰNG ĐẢNG · ĐẢNG ỦY XÃ THẠNH QUỚI</small><h2>' + (datLai ? 'Phiếu đặt lại mật khẩu' : 'Phiếu tài khoản') + ' Theo dõi công việc</h2><dl><dt>Họ và tên</dt><dd>' + esc(label) + '</dd><dt>Quyền</dt><dd>' + esc(role) + '</dd><dt>Tên đăng nhập</dt><dd><b>' + esc(login) + '</b></dd><dt>' + (datLai ? 'Mật khẩu mặc định' : 'Mật khẩu tạm') + '</dt><dd><b class="mono">' + esc(temp) + '</b></dd><dt>Địa chỉ</dt><dd>' + esc(site) + '</dd></dl><p>' + (datLai ? 'Đăng nhập bằng mật khẩu này, hệ thống yêu cầu đặt ngay mật khẩu riêng từ 10 ký tự.' : 'Đăng nhập lần đầu, hệ thống yêu cầu đặt mật khẩu riêng từ 10 ký tự.') + ' Không chia sẻ phiếu này; hủy phiếu sau khi đổi mật khẩu.</p></div>' + (canhBao ? '<p class="slip-warn" role="alert">' + esc(canhBao) + '</p>' : '') + '<p class="slip-warn">' + (datLai ? 'Báo trực tiếp cho người dùng và nhắc đăng nhập, đổi mật khẩu ngay: trước khi đổi, ai biết mật khẩu mặc định cũng vào được tài khoản này.' : 'Mật khẩu tạm chỉ hiển thị một lần. In hoặc ghi lại trước khi đóng.') + '</p><div class="actions"><button type="button" class="primary" data-slip-print>In phiếu</button><button type="button" data-slip-close>' + (datLai ? 'Đóng' : 'Đã ghi lại, đóng') + '</button></div>';
   document.body.append(dlg);
   dlg.querySelector('[data-slip-print]').onclick = () => { document.body.classList.add('printing-slip'); window.print(); document.body.classList.remove('printing-slip'); };
   dlg.querySelector('[data-slip-close]').onclick = () => { dlg.close(); dlg.remove(); };
@@ -777,6 +786,38 @@ async function account(f) {
   say(temp ? 'Đã cấp tài khoản ' + login + '. Giao phiếu mật khẩu tạm tận tay người dùng.' : email ? 'Đã cấp quyền và gửi thư đặt mật khẩu tới ' + email + '.' : 'Đã lưu quyền truy cập.');
   draw();
   if (temp) showSlip({ login, label, role: roleNames[role], temp });
+}
+// v16.1: Quản trị đặt lại mật khẩu của tài khoản khác về mật khẩu mặc định. Trình duyệt không đổi được mật khẩu của người khác nên
+// nhờ máy chủ Apps Script (APPS_SCRIPT/Ma.gs): gửi kèm phiên đăng nhập của Quản trị, máy chủ tự kiểm tra quyền, đổi mật khẩu, đăng xuất
+// các phiên cũ, đánh dấu phải đổi mật khẩu và ghi nhật ký. Mật khẩu mặc định cài trên máy chủ, không có trong mã trang (kho GitHub công khai).
+async function datLaiMatKhau(f, button) {
+  if (profile?.role !== 'admin') throw Error('Cần quyền quản trị.');
+  const uid = String(f.get('name') || ''), nguoi = people.find(p => p.name === uid);
+  if (!nguoi || uid === profile.name) throw Error('Không đặt lại mật khẩu của chính mình tại đây. Đổi mật khẩu ở trang Hồ sơ và mật khẩu.');
+  if (!mayChuMatKhau) throw Error('Chưa cài máy chủ đặt lại mật khẩu (địa chỉ Apps Script trong firebase-config.mjs).');
+  if (navigator.onLine === false) throw Error('Máy đang mất kết nối mạng. Kiểm tra mạng rồi thử lại.');
+  for (const cu of area.querySelectorAll('[data-bao]')) cu.remove(); // xóa dòng báo của lần bấm trước trong lúc chờ máy chủ
+  const nhan = button?.querySelector('span'), chu = nhan?.textContent;
+  if (nhan) nhan.textContent = 'Đang đặt lại…';
+  button?.classList.add('is-busy'); button?.setAttribute('aria-busy', 'true');
+  const huy = new AbortController(), hen = setTimeout(() => huy.abort(), 60000);
+  let kq;
+  try {
+    const token = await auth.currentUser.getIdToken(true);
+    let tra;
+    // text/plain: yêu cầu đơn giản, Apps Script không trả lời được bước hỏi trước (preflight) của trình duyệt
+    try { tra = await fetch(mayChuMatKhau, { method: 'POST', credentials: 'omit', redirect: 'follow', signal: huy.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ viec: 'dat-lai-mat-khau', uid, token }) }); }
+    catch { throw Error(huy.signal.aborted ? 'Máy chủ đặt lại mật khẩu chưa trả lời sau 60 giây. Xem Nhật ký cập nhật để biết đã đặt lại chưa rồi thử lại.' : 'Không kết nối được máy chủ đặt lại mật khẩu (Apps Script). Kiểm tra mạng rồi thử lại.'); }
+    try { kq = await tra.json(); } catch { throw Error('Máy chủ đặt lại mật khẩu trả lời không đúng dạng. Kiểm tra lại bản triển khai Apps Script.'); }
+  } finally {
+    clearTimeout(hen);
+    button?.classList.remove('is-busy'); button?.removeAttribute('aria-busy');
+    if (nhan) nhan.textContent = chu;
+  }
+  if (!kq?.ok) throw Error(kq?.loi || 'Máy chủ chưa đặt lại được mật khẩu.');
+  say('Đã đặt lại mật khẩu của ' + nguoi.label + ' về mật khẩu mặc định. Nhắc người dùng đăng nhập và đổi ngay.' + (kq.canhBao ? ' ' + kq.canhBao : ''));
+  draw();
+  showSlip({ login: kq.dangNhap, label: nguoi.label, role: roleNames[nguoi.role] || nguoi.role, temp: kq.matKhau, datLai: true, canhBao: kq.canhBao });
 }
 
 // Chi doc tep do quan tri tu chon. Chi ghi sau khi xac nhan.

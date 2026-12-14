@@ -721,4 +721,16 @@ table.ds-quy tfoot th{text-align:right}
 .signin-brand .eyebrow{color:var(--v16-gold-l)}
 .signin-brand h1 em{color:var(--v16-gold-l)}
 
+/* ---- 12. Đặt lại mật khẩu mặc định ở trang Quản trị (v16.1, 14/12/2026) ---- */
+.mk-dat-lai{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:4px 0 2px;padding:12px 14px;border:1px solid var(--v16-line);border-radius:12px;background:#fff}
+.mk-dat-lai .mk-chu{flex:1 1 260px;min-width:0;display:flex;gap:10px;align-items:flex-start}
+.mk-dat-lai .mk-chu>.icon{flex:none;margin:2px 0 0;color:var(--v16-brand)}
+.mk-dat-lai .mk-chu small{margin-top:2px}
+.mk-dat-lai>button{flex:none}
+.mk-dat-lai>:is(.error,.notice-line),.identity>:is(.error,.notice-line){flex:1 0 100%;grid-column:1/-1;margin:0}
+.mk-dat-lai .is-busy::before{border-color:#a3172b33;border-top-color:var(--v16-brand)}
+.mk-nhac{display:flex;gap:9px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:#fff4dc;color:#6b4100;line-height:1.5}
+.mk-nhac .icon{flex:none;margin:3px 0 0;color:#a15c00}
+@media(max-width:560px){.mk-dat-lai>button{flex:1 1 100%;justify-content:center}}
+
 @media(prefers-reduced-motion:reduce){main a.card:hover{transform:none}}

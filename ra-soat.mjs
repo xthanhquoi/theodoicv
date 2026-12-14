@@ -1,6 +1,6 @@
 // Ra soat co so du lieu ngay tren trinh duyet cua quan tri: doi chieu ho so noi bo, Bang phan cong, tai khoan.
-import { publish, status } from './model.mjs?v=16.0';
-import { isOpen, isPending, normalize, addDays, quanTriChung } from './workflow.mjs?v=16.0';
+import { publish, status } from './model.mjs?v=16.1';
+import { isOpen, isPending, normalize, addDays, quanTriChung } from './workflow.mjs?v=16.1';
 
 const PUBLISHED = ['assigned', 'active', 'returned', 'submitted', 'done'];
 function sortKeys(v) {
@@ -83,7 +83,7 @@ export function audit({ tasks, board, people, hoso, today }) {
     const staff = active.filter(p => !quanTriChung(p));
     const never = staff.filter(p => !hoso[p.name]).map(p => p.label);
     const unchanged = staff.filter(p => hoso[p.name] && !hoso[p.name].changed).map(p => p.label);
-    if (unchanged.length) add('red', unchanged.length + ' tài khoản chưa đổi mật khẩu ban đầu', unchanged.join(', ') + '. Các tài khoản được cấp cùng một mật khẩu ban đầu cần đổi ngay.');
+    if (unchanged.length) add('red', unchanged.length + ' tài khoản chưa đổi mật khẩu ban đầu hoặc mật khẩu mặc định', unchanged.join(', ') + '. Nhiều người biết các mật khẩu này, cần đổi ngay.');
     if (never.length) add('blue', never.length + ' tài khoản chưa đăng nhập lần nào', never.join(', '));
   }
 

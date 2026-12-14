@@ -1,12 +1,13 @@
-import { boardPeriod, completion, progressOf, isOpen, congDoan, thoiLuong, khoang, trangThaiPhan, TRANG_THAI_PHAN, tomTatPhoiHop, chuaNhanViec } from './workflow.mjs?v=16.0';
-import { status } from './model.mjs?v=16.0';
-import { icon, art } from './icons.mjs?v=16.0';
+import { boardPeriod, completion, progressOf, isOpen, congDoan, thoiLuong, khoang, trangThaiPhan, TRANG_THAI_PHAN, tomTatPhoiHop, chuaNhanViec } from './workflow.mjs?v=16.1';
+import { status } from './model.mjs?v=16.1';
+import { icon, art } from './icons.mjs?v=16.1';
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
 const date = v => v ? v.split('-').reverse().join('/') : '—';
 const opts = (map, value) => Object.entries(map).map(([k, v]) => '<option value="' + k + '" ' + (k === value ? 'selected' : '') + '>' + v + '</option>').join('');
 const password = (label, name, auto) => '<label>' + label + '<input type="password" name="' + name + '" autocomplete="' + auto + '" required ' + (auto === 'new-password' ? 'minlength="10"' : '') + '></label>';
-export function changeForm(first) {
-  return '<section class="panel personal"><h2>' + (first ? 'Đặt mật khẩu cá nhân khi vào lần đầu' : 'Đổi mật khẩu') + '</h2><p>Chọn mật khẩu riêng từ 10 ký tự, không dùng lại mật khẩu ở nơi khác. Sau khi lưu, hãy đăng nhập lại bằng mật khẩu mới.</p><form class="stack" method="post" action="/password">' + password('Mật khẩu hiện tại', 'current', 'current-password') + password('Mật khẩu mới', 'next', 'new-password') + password('Nhập lại mật khẩu mới', 'repeat', 'new-password') + '<button class="primary">Lưu mật khẩu mới</button></form></section>';
+// v16.1: datLai = Quản trị vừa đặt lại về mật khẩu mặc định → phải đặt mật khẩu riêng mới dùng tiếp được
+export function changeForm(first, datLai = false) {
+  return '<section class="panel personal"><h2>' + (datLai ? 'Đặt mật khẩu riêng để tiếp tục' : first ? 'Đặt mật khẩu cá nhân khi vào lần đầu' : 'Đổi mật khẩu') + '</h2>' + (datLai ? '<p class="mk-nhac">' + icon('lock') + '<span>Quản trị đã đặt lại mật khẩu của bạn về mật khẩu mặc định. Nhiều người biết mật khẩu này, hãy thay ngay bằng mật khẩu của riêng bạn.</span></p>' : '') + '<p>Chọn mật khẩu riêng từ 10 ký tự, không dùng lại mật khẩu ở nơi khác. Sau khi lưu, hãy đăng nhập lại bằng mật khẩu mới.</p><form class="stack" method="post" action="/password">' + password(datLai ? 'Mật khẩu mặc định vừa dùng để đăng nhập' : 'Mật khẩu hiện tại', 'current', 'current-password') + password('Mật khẩu mới', 'next', 'new-password') + password('Nhập lại mật khẩu mới', 'repeat', 'new-password') + '<button class="primary">Lưu mật khẩu mới</button></form></section>';
 }
 export function eyes(root) {
   for (const input of root.querySelectorAll('input[type=password]')) {
@@ -28,7 +29,7 @@ export const recovery = '<section class="recover-view" aria-labelledby="recover-
   '<p class="field-error" id="recover-error" hidden></p>' +
   '<button value="mail" class="primary">' + icon('send') + '<span>Gửi liên kết đặt lại</span></button></form>' +
   '<div class="recover-done" role="status" aria-live="polite" hidden></div>' +
-  '<div class="recover-alt"><span class="recover-alt-icon" aria-hidden="true">' + icon('user') + '</span><div><b>Tài khoản dùng tên đăng nhập ngắn?</b><p>Tài khoản chưa gắn email không nhận được thư khôi phục. Quản trị hệ thống sẽ xác minh và cấp mật khẩu tạm.</p><button type="button" class="link-btn" data-recover-help>' + icon('mail') + 'Soạn thư gửi Quản trị</button></div></div>' +
+  '<div class="recover-alt"><span class="recover-alt-icon" aria-hidden="true">' + icon('user') + '</span><div><b>Tài khoản dùng tên đăng nhập ngắn?</b><p>Tài khoản chưa gắn email không nhận được thư khôi phục. Báo Quản trị hệ thống để được xác minh và đặt lại mật khẩu.</p><button type="button" class="link-btn" data-recover-help>' + icon('mail') + 'Soạn thư gửi Quản trị</button></div></div>' +
   '<p class="recover-note">' + icon('shield') + '<span>Ban Xây dựng Đảng không bao giờ yêu cầu cung cấp mật khẩu qua điện thoại, tin nhắn hay email.</span></p>' +
   '</section>';
 // Che bot email khi bao da gui: ltminh69@gmail.com -> lt•••@gmail.com
@@ -120,7 +121,7 @@ export function personalPage(board, p, q, today, tasks = []) {
     '<section class="panel personal"><h2>' + icon('file') + ' Báo cáo cá nhân theo kỳ · ' + (kind === 'all' ? 'toàn bộ thời gian' : esc(date(from)) + ' – ' + esc(date(to))) + '</h2><form method="get" action="/mine" class="identity"><label>Kỳ báo cáo<select name="period">' + opts(period, kind) + '</select></label><label data-standard>Ngày trong kỳ<input name="date" type="date" value="' + esc(day) + '"></label><label data-custom>Từ ngày<input name="from" type="date" value="' + esc(from) + '"></label><label data-custom>Đến ngày<input name="to" type="date" value="' + esc(to) + '"></label><label>Mốc thống kê<select name="by">' + opts({ assigned: 'Ngày giao', deadline: 'Hạn xử lý', finished: 'Ngày hoàn thành' }, by) + '</select></label><label>Vai trò<select name="role">' + opts({ all: 'Tất cả', lead: 'Chủ trì', partner: 'Phối hợp' }, role) + '</select></label><label>Trạng thái<select name="state">' + opts({ all: 'Tất cả', open: 'Chưa xong', review: 'Chờ duyệt', returned: 'Trả bổ sung', done: 'Hoàn thành', late: 'Quá hạn' }, q.get('state') || 'all') + '</select></label><button class="primary">Tổng hợp</button></form><div class="actions"><button data-export="docx">' + icon('download') + 'Xuất Word</button><button data-export="xlsx">' + icon('download') + 'Xuất Excel</button></div><small>Tệp xuất theo kết quả đang hiển thị. Nhấn Tổng hợp sau khi đổi bộ lọc.</small></section><div class="cards">' + metrics.map(([k, n]) => '<div class="card"><strong>' + n + '</strong><span>' + k + '</span></div>').join('') + '</div><section class="panel personal"><h2>Kết quả theo hạn giao</h2><p>' + ['Vượt tiến độ', 'Hoàn thành đúng hạn', 'Trễ hạn'].map(k => k + ' · ' + done.filter(t => t.alert === k).length).join(' &nbsp; / &nbsp; ') + '</p>' + rows.map(card).join('') + (rows.length ? '' : '<p>Không có nhiệm vụ phù hợp trong kỳ này.</p>') + '</section>';
 }
 export async function personalFile(ext, board, p, q, today, tasks = []) {
-  const { office, types } = await import('./office.mjs?v=16.0');
+  const { office, types } = await import('./office.mjs?v=16.1');
   const { rows, by, from, to, role, kind } = personalRows(board, p, q, today);
   const filters = new URLSearchParams({ by, from: from || '', to: to || '', person: p.label, q: ({ lead: 'Chủ trì', partner: 'Phối hợp', all: 'Mọi vai trò' })[role], status: ({ open: 'Chưa xong', done: 'Hoàn thành', late: 'Quá hạn', review: 'Chờ duyệt', returned: 'Trả bổ sung' })[q.get('state')] || '' });
   // v15.7: báo cáo cá nhân theo thể thức văn bản của Đảng, kèm thời gian thực hiện (hồ sơ đầy đủ của việc mình tham gia)
