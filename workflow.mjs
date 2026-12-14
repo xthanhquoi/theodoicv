@@ -111,11 +111,13 @@ export function tachSanPham(note) {
   if (i < 0 || (i > 0 && s[i - 1] !== '\n')) return [s, ''];
   return [s.slice(0, i).replace(/\n$/, ''), s.slice(i + SP_DAU.length)];
 }
-// ---- v15.7 (11/12/2026): nhận việc, phần phối hợp, đo thời gian theo công đoạn ----
+// ---- v15.7 (11/12/2026): phần phối hợp, đo thời gian theo công đoạn ----
 // Người dùng: "người được phân công phối hợp sẽ nhận thông báo, thực hiện xong bấm hoàn thành phần phối hợp, chuyển việc lên người
 // chủ trì để phê duyệt và hoàn thiện, mỗi công đoạn có đo thời gian thực hiện, từ khi giao đã nhận được nhiệm vụ cho tới khi thao tác hoàn thành".
 // Dữ liệu trên nhiệm vụ: giao {uid: lúc giao} (Trưởng ban ghi), phan {uid: {nhan, xong, ketQua, duyet, tra}} (người được giao ghi;
 // chủ trì duyệt hoặc trả lại phần phối hợp). Các mốc là giờ máy chủ (serverTimestamp) nên không phụ thuộc đồng hồ của từng máy.
+// Trường nhan: lúc bấm "Nhận việc" ở bản 15.7–16.3; từ v16.4 bỏ bước này, nhan ghi cùng lúc báo hoàn thành (quy tắc Firestore
+// v15.7 vẫn đòi đủ 5 trường) và không còn hiện hay tính ở đâu.
 // Thời điểm (Timestamp Firestore, chuỗi ISO, {seconds}) → mili giây; không rõ → null.
 export function msOf(v) {
   if (v == null || v === '') return null;
@@ -138,10 +140,11 @@ export function thoiLuong(ms) {
 // Số giờ (1 chữ số thập phân) cho tệp Excel.
 export const soGioThuc = ms => ms == null || !Number.isFinite(ms) || ms < 0 ? null : Math.round(ms / 360000) / 10;
 export const khoang = (a, b) => a != null && b != null && b >= a ? b - a : null;
-export const TRANG_THAI_PHAN = { chua: 'Chưa nhận việc', cu: 'Chưa báo hoàn thành', khong: 'Không ghi nhận', dang: 'Đã nhận, đang thực hiện', tra: 'Chủ trì trả lại, cần bổ sung', xong: 'Đã hoàn thành, chờ chủ trì duyệt', duyet: 'Chủ trì đã duyệt' };
-// Trạng thái phần phối hợp của uid. Chưa có phần việc: giao theo bản 15.7 (có mốc giao) → "Chưa nhận việc"; giao trước bản 15.7
-// (không có mốc giao nên không có nút Nhận việc) → việc đang mở: "Chưa báo hoàn thành", việc đã đóng: "Không ghi nhận"
-// (không tính vào số lượt phối hợp của báo cáo).
+// v16.4 (14/12/2026): bỏ bước "Nhận việc" – người dùng: "Không cần tính năng phải nhận việc. Được Trưởng ban giao thì thực hiện."
+// Được giao là đang thực hiện: "chua" (giao từ bản 15.7, chưa báo xong) và "dang" (đã bấm Nhận việc ở bản 15.7–16.3) cùng hiện "Đang thực hiện".
+export const TRANG_THAI_PHAN = { chua: 'Đang thực hiện', cu: 'Chưa báo hoàn thành', khong: 'Không ghi nhận', dang: 'Đang thực hiện', tra: 'Chủ trì trả lại, cần bổ sung', xong: 'Đã hoàn thành, chờ chủ trì duyệt', duyet: 'Chủ trì đã duyệt' };
+// Trạng thái phần phối hợp của uid. Chưa có phần việc: giao từ bản 15.7 (có mốc giao) → "chua" (đang thực hiện); giao trước bản 15.7
+// (không có mốc giao) → việc đang mở: "Chưa báo hoàn thành", việc đã đóng: "Không ghi nhận" (không tính vào số lượt phối hợp của báo cáo).
 export function trangThaiPhan(p, task, uid) {
   if (!p) return task && uid && !task.giao?.[uid] ? (isOpen(task.phase) ? 'cu' : 'khong') : 'chua';
   if (p.duyet) return 'duyet';
@@ -149,8 +152,9 @@ export function trangThaiPhan(p, task, uid) {
   if (p.tra) return 'tra';
   return 'dang';
 }
-// Các công đoạn của một nhiệm vụ: tiếp nhận → giao việc → chủ trì (nhận, báo hoàn thành) / phối hợp (nhận, hoàn thành, chủ trì duyệt)
-// → Văn thư duyệt, ghi văn bản. Thiếu mốc trên trường giao/phan (việc giao trước v15.7) thì lấy theo lịch sử xử lý.
+// Các công đoạn của một nhiệm vụ: tiếp nhận → giao việc → chủ trì báo hoàn thành / phối hợp hoàn thành, chủ trì duyệt
+// → Văn thư duyệt, ghi văn bản. Thời gian thực hiện tính từ lúc giao (không còn bước Nhận việc, v16.4).
+// Thiếu mốc trên trường giao/phan (việc giao trước v15.7) thì lấy theo lịch sử xử lý.
 export function congDoan(task) {
   const h = Array.isArray(task?.history) ? task.history : [];
   const luc = x => msOf(x?.at);
@@ -164,26 +168,25 @@ export function congDoan(task) {
   let chuTri = null;
   if (task?.owner) {
     const uid = task.owner, p = phan[uid];
-    const tuLam = dau(x => x.actor === uid && /^Chủ trì (cập nhật tiến độ|báo hoàn thành)/.test(x.event || ''));
-    const nhan = msOf(p?.nhan) ?? luc(tuLam);
     const baoXong = cuoi(x => x.event === 'Chủ trì báo hoàn thành');
     // Chỉ tính "đã báo hoàn thành" khi việc đang chờ duyệt hoặc đã xong (bị trả bổ sung hay mở lại thì chủ trì báo lại).
     // Việc Văn thư ghi văn bản trực tiếp (chủ trì không báo) lấy lúc ghi văn bản.
     const coBao = ['submitted', 'done'].includes(task.phase) ? (msOf(p?.xong) ?? luc(baoXong)) : null;
     const xong = coBao ?? (task.phase === 'done' ? luc(ghiVanBan) : null);
-    chuTri = { uid, label: task.ownerLabel || uid, giao: giaoCua(uid), nhan, nhanTuDong: !p?.nhan && nhan != null, xong, daBao: coBao != null, moiGiao: !!giao[uid], daNhan: !!p };
+    chuTri = { uid, label: task.ownerLabel || uid, giao: giaoCua(uid), xong, daBao: coBao != null };
   }
   const phoiHop = (task?.partners || []).map((uid, i) => {
     const p = phan[uid];
-    return { uid, label: task.partnerLabels?.[i] || uid, giao: giaoCua(uid), nhan: msOf(p?.nhan), xong: msOf(p?.xong), duyet: msOf(p?.duyet),
-      tra: p?.tra || '', ketQua: p?.ketQua || '', trangThai: trangThaiPhan(p, task, uid), moiGiao: !!giao[uid] };
+    return { uid, label: task.partnerLabels?.[i] || uid, giao: giaoCua(uid), xong: msOf(p?.xong), duyet: msOf(p?.duyet),
+      tra: p?.tra || '', ketQua: p?.ketQua || '', trangThai: trangThaiPhan(p, task, uid) };
   });
   return { tiepNhan: luc(tiepNhan), tiepNhanBoi: tiepNhan?.by || '', giao: luc(giaoViec), giaoBoi: giaoViec?.by || '', chuTri, phoiHop,
     hoanThanh: luc(ghiVanBan), hoanThanhBoi: ghiVanBan?.by || '' };
 }
-// Việc mới giao cho uid (theo quy trình v15.7, có mốc giao) mà người đó chưa bấm Nhận việc và chưa thao tác gì từ lúc giao
-// (đã báo tiến độ, báo hoàn thành… tức là đã nhận) → nhắc Nhận việc trong chuông, Việc của tôi, trang nhiệm vụ.
-export function chuaNhanViec(task, uid) {
+// Việc mới giao cho uid (có mốc giao, từ bản 15.7) mà người đó chưa thao tác gì từ lúc giao (báo tiến độ, báo hoàn thành,
+// hoàn thành phần phối hợp…). v16.4: không còn bước Nhận việc – được giao là thực hiện; hàm này chỉ để báo việc mới
+// (thông báo nổi, chuông và nhãn "Mới giao" ở Việc của tôi – hai chỗ sau còn bỏ việc đã mở xem trên máy này).
+export function moiDuocGiao(task, uid) {
   if (!uid || !task || !isOpen(task.phase) || !task.giao?.[uid] || task.phan?.[uid]) return false;
   if (task.owner !== uid && !(task.partners || []).includes(uid)) return false;
   const tu = msOf(task.giao[uid]) ?? 0;
@@ -193,7 +196,7 @@ export function chuaNhanViec(task, uid) {
 export function tomTatPhoiHop(task) {
   const tt = (task?.partners || []).map(uid => trangThaiPhan(task.phan?.[uid], task, uid)).filter(x => x !== 'khong');
   if (!tt.length) return null;
-  return { tong: tt.length, xong: tt.filter(x => x === 'xong' || x === 'duyet').length, choDuyet: tt.filter(x => x === 'xong').length, tra: tt.filter(x => x === 'tra').length, chuaNhan: tt.filter(x => x === 'chua').length };
+  return { tong: tt.length, xong: tt.filter(x => x === 'xong' || x === 'duyet').length, choDuyet: tt.filter(x => x === 'xong').length, tra: tt.filter(x => x === 'tra').length };
 }
 export const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 export function milestone(task, kind) {

@@ -490,7 +490,8 @@ button:where(:not(.link-btn,.eye,.logout,.motion-control,.primary,.danger,.tbn-d
    2. Đầu trang nội dung không còn khối đỏ lớn: tiêu đề trên nền sáng, đỡ chiếm chỗ.
    3. Một bảng màu: đỏ Đảng (thương hiệu), vàng kim (điểm nhấn), xám trung tính; trạng thái xanh dương / xanh lá / vàng / đỏ / tím.
    4. Thẻ số liệu, bảng, nhãn trạng thái, nút, ô lọc thống nhất bo góc, viền, bóng nhẹ.
-   5. Thành phần mới: độ mật khi tiếp nhận, trang Nhiệm vụ quý, nhắc sao lưu. */
+   5. Thành phần mới: độ mật khi tiếp nhận, trang Nhiệm vụ quý, nhắc sao lưu.
+   v16.4: mục 13 – bảng "Việc cần chú ý" ở trang Việc của tôi (thay dải thẻ .todo-strip, các quy tắc .todo cũ không còn dùng). */
 :root{
   --v16-brand:#a3172b;--v16-brand-d:#7d1020;--v16-brand-dd:#4f0916;--v16-gold:#d3a03c;--v16-gold-l:#f3d48b;
   --v16-ink:#1c2230;--v16-ink-2:#3a4254;--v16-muted:#646d7e;--v16-line:#e2e5eb;--v16-line-2:#eef0f4;--v16-bg:#f3f4f7;
@@ -760,5 +761,46 @@ table.ds-quy tfoot th{text-align:right}
 .mk-nhac{display:flex;gap:9px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:#fff4dc;color:#6b4100;line-height:1.5}
 .mk-nhac .icon{flex:none;margin:3px 0 0;color:#a15c00}
 @media(max-width:560px){.mk-dat-lai>button{flex:1 1 100%;justify-content:center}}
+
+/* ---- 13. Việc cần chú ý ở trang Việc của tôi (v16.4, 14/12/2026) ----
+   Thay dải 6 thẻ hẹp (tên việc dài làm thẻ kéo dài xuống) bằng một bảng rộng cuộn trong vùng, bộ lọc gọn ở chân bảng
+   (personal.mjs bangChuY, cloud-app.mjs locChuY). Nhóm lọc có chấm màu trùng màu nhãn trong bảng. */
+.panel.personal.chu-y>h2 .cy-dem{margin-left:auto;font-size:13px;font-weight:600;color:var(--v16-muted);letter-spacing:0}
+.chu-y .vung-ds{margin:0}
+.chu-y .vung-ds-than{max-height:min(52vh,380px)}
+.chu-y-bang td{vertical-align:top;padding:10px 14px}
+.chu-y-bang th:nth-child(2){width:190px}.chu-y-bang th:nth-child(3){width:100px}.chu-y-bang th:nth-child(4){width:240px}
+.chu-y-bang .cy-ma{display:block;font-size:12px;letter-spacing:.01em;margin:0 0 2px}
+.chu-y-bang .task-title{line-height:1.4}
+.chu-y-bang .cy-phu{display:block;font-size:12.5px;margin-top:2px}
+.cy-nhan{display:flex;flex-wrap:wrap;gap:5px}
+.chu-y-bang[hidden],.chu-y-bang tr[hidden]{display:none!important}
+.chu-y-trong{margin:0;padding:22px 16px;text-align:center;color:var(--v16-muted)}
+.chu-y-loc{gap:8px 6px;padding:9px 12px}
+.cy-nhom{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+/* máy tính: nút lọc và ô tìm chung một dòng chảy – màn hẹp thì ô tìm nằm cuối hàng thứ hai, không thêm hàng riêng */
+@media(min-width:701px){.cy-nhom{display:contents}}
+.cy-loc{min-height:30px;padding:4px 10px;gap:6px;font-size:12.5px;line-height:1.2}
+.cy-loc small{min-width:18px;height:18px;font-size:11.5px}
+.cy-loc:is(.cy-red,.cy-amber,.cy-purple,.cy-blue)::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--cham)}
+.cy-red{--cham:#c9324b}.cy-amber{--cham:#d1952b}.cy-purple{--cham:#7d5cc0}.cy-blue{--cham:#2b62b0}
+.cy-loc:disabled{opacity:.5;cursor:default;pointer-events:none;box-shadow:none}
+.cy-tim{flex:0 1 240px;min-width:170px;margin-left:auto;padding-left:8px}
+.cy-tim input{height:34px;min-height:0;padding:6px 10px 6px 34px;font-size:13.5px}
+.cy-tim .input-icon>.icon{left:10px;width:16px;height:16px}
+.chu-y-het{display:flex;gap:9px;align-items:center;margin:0;padding:10px 12px;border-radius:10px;background:#ecf7f0;color:#1a5c3c;line-height:1.5}
+.chu-y-het .icon{flex:none;color:#1f7a4d}
+/* điện thoại: nút lọc một hàng cuộn ngang, ẩn nhóm không có việc; ô tìm xuống hàng riêng */
+@media(max-width:700px){
+  .chu-y .vung-ds-than{max-height:62vh}
+  .chu-y-loc{justify-content:flex-start;padding:8px 10px}
+  .cy-nhom{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -10px;padding:2px 10px}
+  .cy-nhom::-webkit-scrollbar{display:none}
+  .cy-loc{flex:none;min-height:34px}
+  .cy-loc:disabled{display:none}
+  .cy-tim{flex:1 1 100%;margin-left:0;padding-left:0}
+  .panel.personal.chu-y>h2{flex-wrap:wrap}
+}
+@media print{.chu-y .vung-ds-than{max-height:none!important}.chu-y-loc{display:none!important}}
 
 @media(prefers-reduced-motion:reduce){main a.card:hover{transform:none}}

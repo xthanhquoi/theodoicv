@@ -4,6 +4,12 @@
 
 **Nơi lưu dữ liệu duy nhất là Firebase.** Bản offline (máy chủ Node, SQLite) chỉ giữ để tra cứu dữ liệu cũ; không nhập song song hai nơi.
 
+## Phiên bản 16.4 (14/12/2026)
+
+- **Bỏ bước "Nhận việc".** Được Trưởng ban giao là thực hiện: người chủ trì báo tiến độ, báo hoàn thành; người phối hợp bấm "Hoàn thành phần phối hợp" ngay, không phải nhận việc trước. Thời gian thực hiện vẫn tính từ lúc giao đến khi bấm hoàn thành. Việc mới giao có nhãn "Mới giao" và báo ở chuông tới khi người được giao mở xem. Báo cáo Word, Excel, CSV bỏ các cột, dòng "nhận việc sau … giờ". Lịch sử các lần đã bấm Nhận việc trước đây vẫn giữ.
+- **Việc của tôi: bảng "Việc cần chú ý"** thay dải 6 thẻ hẹp. Bảng rộng, cuộn trong vùng khi nhiều việc; chân bảng có bộ lọc gọn theo nhóm (Quá hạn, Đến hạn hôm nay, Trả bổ sung, Phối hợp chờ duyệt, Sắp đến hạn, Mới giao, kèm số việc) và ô tìm theo tên, mã việc, người chủ trì (gõ không dấu được). Lọc ngay tại chỗ, không tải lại trang.
+- Quy tắc Firestore không đổi (vẫn v15.7): quy tắc đã cho báo hoàn thành mà không cần nhận việc trước.
+
 ## Phiên bản 16.3 (14/12/2026)
 
 - **Thanh đầu trang luôn hiện đủ các tab.** Tài khoản có nhiều tab (Trưởng ban, Văn thư 7 tab; Quản trị 8 tab) không còn bị khuất "Danh mục 342", "Quản trị". Trang đo chỗ trống thật và tự thu gọn từng bước; màn hẹp thì thanh tab xuống hàng riêng. Trên điện thoại thanh tab cuộn ngang, tab đang mở luôn nằm trong tầm nhìn.
@@ -48,7 +54,7 @@
 
 ## Bảo mật
 
-An toàn của dữ liệu nằm ở **quy tắc Firestore** (đăng trong Firebase Console), không nằm ở mã trang. Các bản 16.0 đến 16.3 dùng nguyên quy tắc v15.7 (không phải đăng lại quy tắc).
+An toàn của dữ liệu nằm ở **quy tắc Firestore** (đăng trong Firebase Console), không nằm ở mã trang. Các bản 16.0 đến 16.4 dùng nguyên quy tắc v15.7 (không phải đăng lại quy tắc).
 
 Mật khẩu mặc định cài trong thuộc tính tập lệnh của máy chủ Apps Script, không ghi trong mã trang và kho này. Sau khi đặt lại, báo trực tiếp cho người dùng và nhắc đổi ngay: trước khi đổi, ai biết mật khẩu mặc định cũng vào được tài khoản đó.
 

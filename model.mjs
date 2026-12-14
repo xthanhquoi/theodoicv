@@ -1,4 +1,4 @@
-import { completion, phases, isOpen, isPending, matchProduct, proposedDeadline, milestone, progressOf, timSanPham, SP_DAU, nhanViec, DO_MAT, laViecMat, tieuDeMat, canCuMat, KQ_MAT, VB_MAT, trongQuy, nhomSanPham, LA_MA } from './workflow.mjs?v=16.3';
+import { completion, phases, isOpen, isPending, matchProduct, proposedDeadline, milestone, progressOf, timSanPham, SP_DAU, nhanViec, DO_MAT, laViecMat, tieuDeMat, canCuMat, KQ_MAT, VB_MAT, trongQuy, nhomSanPham, LA_MA } from './workflow.mjs?v=16.4';
 
 export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 const must = (condition, message) => { if (!condition) throw new Error(message); };
@@ -29,9 +29,8 @@ export function actionsFor(user, task) {
   const ph = task?.phase;
   const mine = task?.phan?.[user?.name];
   return {
-    // v15.7: người được giao (chủ trì, phối hợp) bấm Nhận việc một lần; người phối hợp báo hoàn thành phần của mình;
-    // người chủ trì duyệt hoặc trả lại phần phối hợp đã báo hoàn thành.
-    receive: (owner || partner) && isOpen(ph) && !mine,
+    // v15.7: người phối hợp báo hoàn thành phần của mình; người chủ trì duyệt hoặc trả lại phần phối hợp đã báo hoàn thành.
+    // v16.4: bỏ bước "Nhận việc" – được Trưởng ban giao là thực hiện ngay (báo tiến độ, báo hoàn thành không cần nhận trước).
     partDone: partner && isOpen(ph) && !mine?.xong,
     reviewPart: owner && isOpen(ph),
     intake: clerk && !task,
@@ -98,7 +97,7 @@ export function applyAction({ form, previous, user, people, catalog, id, timesta
     }
     // v15.7: mốc giao cho từng người – người mới được giao ghi giờ máy chủ, người đã giao giữ mốc cũ; việc giao trước v15.7
     // (chưa có mốc) không ghi bù cho người đã giao từ trước (thời gian lấy theo lịch sử). Phần việc (phan) của người không còn
-    // được giao hoặc đổi vai (chủ trì ↔ phối hợp) được bỏ để người đó nhận việc lại theo vai mới.
+    // được giao hoặc đổi vai (chủ trì ↔ phối hợp) được bỏ để người đó thực hiện lại theo vai mới.
     const lucDau = previous.phase === 'intake';
     const daGiao = lucDau ? [] : [previous.owner, ...(previous.partners || [])].filter(Boolean);
     const vaiCu = uid => uid === previous.owner ? 'chutri' : (previous.partners || []).includes(uid) ? 'phoihop' : '';
@@ -133,16 +132,13 @@ export function applyAction({ form, previous, user, people, catalog, id, timesta
     const note = laLienKet || !sanPham ? tomTat : (tomTat ? tomTat + '\n' : '') + SP_DAU + sanPham;
     must(note.length <= 2000, 'Tóm tắt và sản phẩm dài quá 2.000 ký tự, hãy rút gọn.');
     must(note || url, 'Ghi tóm tắt kết quả hoặc sản phẩm.');
-    // v15.7: mốc chủ trì báo hoàn thành (giờ máy chủ) để đo thời gian thực hiện từ khi giao, nhận việc
+    // v15.7: mốc chủ trì báo hoàn thành (giờ máy chủ) để đo thời gian thực hiện từ khi giao.
+    // nhan: giữ mốc cũ (đã bấm Nhận việc ở bản 15.7–16.3) hoặc ghi cùng lúc báo – quy tắc Firestore v15.7 đòi trường này.
     const cu = previous.phan?.[user.name];
     task = { ...previous, phase: 'submitted', submission: { at, note, url, by: actor },
       phan: { ...(previous.phan || {}), [user.name]: { nhan: cu?.nhan ?? now, xong: now, ketQua: '', duyet: null, tra: '' } } };
     event = 'Chủ trì báo hoàn thành';
     detail = [note, url].filter(Boolean).join(' · ');
-  } else if (action === 'nhan-viec') {
-    must(allowed.receive, 'Chỉ người được giao chủ trì hoặc phối hợp nhận việc đang thực hiện (mỗi người nhận một lần).');
-    task = { ...previous, phan: { ...(previous.phan || {}), [user.name]: { nhan: now, xong: null, ketQua: '', duyet: null, tra: '' } } };
-    event = isOwner(user, previous) ? 'Chủ trì nhận việc' : 'Phối hợp nhận việc';
   } else if (action === 'xong-phoi-hop') {
     must(allowed.partDone, 'Chỉ người phối hợp báo hoàn thành phần việc của mình khi nhiệm vụ đang thực hiện.');
     const ketQua = laViecMat(previous) ? KQ_MAT : read(form, 'ketQua', 1500);

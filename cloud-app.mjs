@@ -1,17 +1,17 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, inMemoryPersistence, browserSessionPersistence, indexedDBLocalPersistence, setPersistence, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import { config, mayChuMatKhau } from './firebase-config.mjs?v=16.3';
-import { render, CO_TRANG } from './view.mjs?v=16.3';
-import { animateArtwork, animateIllustrations } from './motion.mjs?v=16.3';
-import { applyAction, publish, filterTasks, publicView, manages, today, status, danhSachQuy } from './model.mjs?v=16.3';
-import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec, msOf, congDoan, khoang, soGioThuc, trangThaiPhan, chuaNhanViec, kyQuy, dauHieuMat } from './workflow.mjs?v=16.3';
-import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=16.3';
-import { audit } from './ra-soat.mjs?v=16.3';
-import { icon } from './icons.mjs?v=16.3';
+import { config, mayChuMatKhau } from './firebase-config.mjs?v=16.4';
+import { render, CO_TRANG } from './view.mjs?v=16.4';
+import { animateArtwork, animateIllustrations } from './motion.mjs?v=16.4';
+import { applyAction, publish, filterTasks, publicView, manages, today, status, danhSachQuy } from './model.mjs?v=16.4';
+import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec, msOf, congDoan, khoang, soGioThuc, trangThaiPhan, moiDuocGiao, kyQuy, dauHieuMat, normalize } from './workflow.mjs?v=16.4';
+import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=16.4';
+import { audit } from './ra-soat.mjs?v=16.4';
+import { icon } from './icons.mjs?v=16.4';
 
 const area = document.querySelector('#cloud-app');
-const catalog = await fetch('./catalog.json?v=16.3').then(r => r.json());
+const catalog = await fetch('./catalog.json?v=16.4').then(r => r.json());
 const app = initializeApp(config, 'theo-doi-cong-viec');
 const auth = getAuth(app), db = getFirestore(app);
 const paths = { people: 'tdcv_nguoi', tasks: 'tdcv_nhiemvu', board: 'tdcv_bangphancong', log: 'tdcv_nhatky', hoso: 'tdcv_hoso' };
@@ -120,13 +120,14 @@ function alertsFor(date) {
   const seen = loadSeen();
   const fresh = id => { const t = tasks.find(x => x.id === id); const last = t?.history?.[t.history.length - 1]; return !!last && last.actor !== profile.name && (seen[id] || 0) < t.revision; };
   const href = id => '/task?id=' + encodeURIComponent(id);
-  // v15.7: việc mới giao chưa nhận, phần phối hợp chờ mình duyệt, phần phối hợp của mình bị chủ trì trả lại
+  // v15.7: việc mới giao, phần phối hợp chờ mình duyệt, phần phối hợp của mình bị chủ trì trả lại.
+  // v16.4: không còn bước Nhận việc – việc mới giao hiện "Mới" tới khi mở xem nhiệm vụ trên máy này (hoặc đã thao tác trên việc).
   const me = profile.name, moiGiao = new Set();
   for (const t of tasks) {
     if (!isOpen(t.phase)) continue;
     const laCT = t.owner === me, laPH = (t.partners || []).includes(me), p = t.phan?.[me];
     if (!laCT && !laPH) continue;
-    if (chuaNhanViec(t, me)) { moiGiao.add(t.id); out.push({ tone: 'blue', text: (laCT ? 'Việc chủ trì mới: ' : 'Việc phối hợp mới: ') + t.title, sub: (laCT ? '' : 'Chủ trì ' + (t.ownerLabel || '') + ' · ') + 'hạn ' + fmt(t.deadline) + ' · mở để Nhận việc', href: href(t.id), fresh: true }); }
+    if (moiDuocGiao(t, me) && !seen[t.id]) { moiGiao.add(t.id); out.push({ tone: 'blue', text: (laCT ? 'Việc chủ trì mới: ' : 'Việc phối hợp mới: ') + t.title, sub: (laCT ? '' : 'Chủ trì ' + (t.ownerLabel || '') + ' · ') + 'hạn ' + fmt(t.deadline), href: href(t.id), fresh: true }); }
     if (laPH && trangThaiPhan(p) === 'tra') out.push({ tone: 'red', text: 'Chủ trì trả lại phần phối hợp: ' + t.title, sub: p.tra, href: href(t.id), fresh: true });
     if (laCT) (t.partners || []).forEach((uid, i) => { if (trangThaiPhan(t.phan?.[uid]) === 'xong') out.push({ tone: 'purple', text: (t.partnerLabels?.[i] || uid) + ' đã hoàn thành phần phối hợp: ' + t.title, sub: 'Chờ bạn duyệt', href: href(t.id), fresh: true }); });
   }
@@ -160,7 +161,7 @@ function suKienMoi() {
     const laCT = t.owner === me, laPH = (t.partners || []).includes(me), p = t.phan?.[me];
     if ((!laCT && !laPH) || t.phase === 'cancelled') continue;
     const id = t.id, mo = isOpen(t.phase);
-    if (chuaNhanViec(t, me)) out.push({ key: 'giao:' + id + ':' + msOf(t.giao[me]), tieuDe: laCT ? 'Bạn được giao chủ trì' : 'Bạn được giao phối hợp', noiDung: t.title, phu: (laCT ? '' : 'Chủ trì ' + (t.ownerLabel || '') + ' · ') + 'hạn ' + fmt(t.deadline), id, tone: 'blue' });
+    if (moiDuocGiao(t, me)) out.push({ key: 'giao:' + id + ':' + msOf(t.giao[me]), tieuDe: laCT ? 'Bạn được giao chủ trì' : 'Bạn được giao phối hợp', noiDung: t.title, phu: (laCT ? '' : 'Chủ trì ' + (t.ownerLabel || '') + ' · ') + 'hạn ' + fmt(t.deadline), id, tone: 'blue' });
     if (mo && laPH && trangThaiPhan(p) === 'tra') out.push({ key: 'tra:' + id + ':' + lucSuKien(t, 'Chủ trì trả lại phần phối hợp', (t.partnerLabels?.[t.partners.indexOf(me)] || '') + ':'), tieuDe: 'Chủ trì trả lại phần phối hợp', noiDung: t.title, phu: p.tra, id, tone: 'red' });
     if (laPH && p?.duyet) out.push({ key: 'duyet:' + id + ':' + msOf(p.duyet), tieuDe: 'Chủ trì đã duyệt phần phối hợp của bạn', noiDung: t.title, id, tone: 'green' });
     if (laCT && mo) (t.partners || []).forEach((uid, i) => { const q = t.phan?.[uid]; if (trangThaiPhan(q) === 'xong') out.push({ key: 'xongph:' + id + ':' + uid + ':' + msOf(q.xong), tieuDe: (t.partnerLabels?.[i] || uid) + ' đã hoàn thành phần phối hợp', noiDung: t.title, phu: 'Chờ bạn duyệt', id, tone: 'purple' }); });
@@ -304,7 +305,8 @@ function draw() {
       main.querySelector('#later').onclick = () => { skip = true; draw(); };
     } else if (path === '/profile') main.innerHTML = top + profilePage(profile, info, auth.currentUser?.email || '', common.role);
     else if (path === '/mine') {
-      main.innerHTML = top + personalPage(board, profile, url.searchParams, date, tasks);
+      main.innerHTML = top + personalPage(board, profile, url.searchParams, date, tasks, loadSeen());
+      locChuY(main);
       const form = main.querySelector('form[action="/mine"]'), sync = () => {
         const custom = form.elements.period.value === 'custom', all = form.elements.period.value === 'all';
         for (const el of form.querySelectorAll('[data-standard],[data-custom]')) {
@@ -324,6 +326,33 @@ function draw() {
   destroyMotion = () => { stopLogin(); stopArt(); };
   capNhatLenDau();
   vuaDauTrang();
+}
+// ---- v16.4: bảng "Việc cần chú ý" (Việc của tôi) – lọc theo nhóm và tìm chữ ngay tại chỗ, không tải lại trang ----
+// Nhớ lựa chọn trong phiên: dữ liệu mới về thì trang vẽ lại, bộ lọc đang chọn được áp lại. Nhóm đang chọn không còn việc thì về Tất cả.
+const locCY = { nhom: 'tat-ca', tim: '' };
+function locChuY(root) {
+  const vung = root.querySelector('[data-chu-y]');
+  if (!vung) return;
+  const nut = [...vung.querySelectorAll('[data-loc-chu-y]')], dong = [...vung.querySelectorAll('tbody tr')];
+  const o = vung.querySelector('[data-cy-tim]'), dem = vung.querySelector('[data-cy-dem]'), trong = vung.querySelector('[data-cy-trong]'), than = vung.querySelector('.chu-y-than');
+  const ap = () => {
+    if (!nut.some(b => b.dataset.locChuY === locCY.nhom && !b.disabled)) locCY.nhom = 'tat-ca';
+    const tim = normalize(locCY.tim);
+    let hien = 0;
+    for (const tr of dong) {
+      tr.hidden = !((locCY.nhom === 'tat-ca' || tr.dataset.nhom.split(' ').includes(locCY.nhom)) && (!tim || tr.dataset.tim.includes(tim)));
+      if (!tr.hidden) hien++;
+    }
+    for (const b of nut) { const on = b.dataset.locChuY === locCY.nhom; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); }
+    const loc = locCY.nhom !== 'tat-ca' || !!tim;
+    dem.textContent = loc ? 'Đang hiện ' + hien + '/' + dong.length + ' việc' : '';
+    trong.hidden = hien > 0;
+    vung.querySelector('.chu-y-bang').hidden = hien === 0;
+  };
+  for (const b of nut) b.onclick = () => { locCY.nhom = b.dataset.locChuY; ap(); than.scrollTop = 0; };
+  o.value = locCY.tim;
+  o.oninput = () => { locCY.tim = o.value; ap(); than.scrollTop = 0; };
+  ap();
 }
 // Ô "Sản phẩm theo phụ lục 342" (v15.3, 07/12/2026): gõ mã hoặc tên (không dấu cũng được) → danh sách gợi ý theo danh mục,
 // chọn bằng chạm, chuột hoặc phím mũi tên + Enter; có thể để trống. Dòng dưới ô cho biết thời gian tối đa theo định mức.
@@ -501,11 +530,11 @@ async function save(form) {
   if (!profile) throw new Error('Phiên đăng nhập đã hết. Hãy đăng nhập lại.');
   const id = String(form.get('id') || ('CV-' + crypto.randomUUID().split('-')[0].toUpperCase()));
   const taskRef = ref('tasks', id), publicRef = ref('board', id);
-  // v15.7: mốc giao, nhận việc, hoàn thành ghi theo giờ máy chủ (quy tắc Firestore kiểm tra đúng request.time)
+  // v15.7: mốc giao, hoàn thành ghi theo giờ máy chủ (quy tắc Firestore kiểm tra đúng request.time)
   const moc = serverTimestamp();
-  // Nhận việc, phần phối hợp (báo xong, chủ trì duyệt / trả lại) không đổi Bảng phân công; người phối hợp không có quyền ghi
+  // Phần phối hợp (báo xong, chủ trì duyệt / trả lại) không đổi Bảng phân công; người phối hợp không có quyền ghi
   // Bảng phân công nên không ghi dòng bảng kèm theo (ghi kèm thì Firestore từ chối cả thao tác).
-  const giuBang = ['nhan-viec', 'xong-phoi-hop', 'duyet-phoi-hop', 'tra-phoi-hop'].includes(form.get('action'));
+  const giuBang = ['xong-phoi-hop', 'duyet-phoi-hop', 'tra-phoi-hop'].includes(form.get('action'));
   const daLuu = await runTransaction(db, async transaction => {
     const snap = await transaction.get(taskRef);
     const previous = snap.exists() ? snap.data() : undefined;
@@ -522,7 +551,7 @@ async function save(form) {
   tasks = [...tasks.filter(t => t.id !== id), task];
   markSeen(task);
   say({ intake: 'Đã tiếp nhận ' + id + '.', assign: 'Đã lưu phân công.', 'update-progress': 'Đã lưu tiến độ.', report: 'Đã báo tiến độ.', submit: 'Đã báo hoàn thành. Văn thư sẽ xem lại sản phẩm và duyệt.', return: 'Đã trả bổ sung cho người chủ trì.', reopen: 'Đã mở lại nhiệm vụ.', 'file-output': 'Đã ghi văn bản đầu ra, nhiệm vụ hoàn thành.', 'correct-output': 'Đã lưu đính chính.', cancel: 'Đã hủy nhiệm vụ.',
-    'nhan-viec': 'Đã nhận việc. Thời gian thực hiện tính từ lúc giao đến khi bạn bấm hoàn thành.', 'xong-phoi-hop': 'Đã báo hoàn thành phần phối hợp, chuyển lên người chủ trì duyệt.', 'duyet-phoi-hop': 'Đã duyệt phần phối hợp.', 'tra-phoi-hop': 'Đã trả lại phần phối hợp để bổ sung.' }[form.get('action')] || 'Đã lưu.');
+    'xong-phoi-hop': 'Đã báo hoàn thành phần phối hợp, chuyển lên người chủ trì duyệt.', 'duyet-phoi-hop': 'Đã duyệt phần phối hợp.', 'tra-phoi-hop': 'Đã trả lại phần phối hợp để bổ sung.' }[form.get('action')] || 'Đã lưu.');
   visit(task.phase === 'cancelled' ? (manages(profile) ? '/' : '/mine') : '/task?id=' + encodeURIComponent(id));
 }
 function download(content, type, name) {
@@ -532,18 +561,18 @@ function download(content, type, name) {
 function selectedRows(q) { return byStatus(filterTasks(tasks, q, today()), q.get('status')); }
 function csv(q) {
   if (!manages(profile)) return;
-  const head = ['Mã', 'Nhiệm vụ', 'Chủ trì', 'Phối hợp', 'Ngày nhận', 'Ngày giao', 'Hạn', 'Ngày hoàn thành', 'Số ngày thực tế', 'Lệch hạn', 'Trạng thái', 'Tiến độ (%)', 'Mã sản phẩm', 'Văn bản đầu ra', 'Trích yếu', 'Chủ trì nhận việc sau (giờ)', 'Chủ trì thực hiện (giờ)', 'Phối hợp đã hoàn thành'];
+  const head = ['Mã', 'Nhiệm vụ', 'Chủ trì', 'Phối hợp', 'Ngày nhận', 'Ngày giao', 'Hạn', 'Ngày hoàn thành', 'Số ngày thực tế', 'Lệch hạn', 'Trạng thái', 'Tiến độ (%)', 'Mã sản phẩm', 'Văn bản đầu ra', 'Trích yếu', 'Chủ trì thực hiện (giờ)', 'Phối hợp đã hoàn thành'];
   const data = [head, ...selectedRows(q).map(t => {
     const r = completion(t), cd = congDoan(t), ct = cd.chuTri, phCo = cd.phoiHop.filter(x => x.trangThai !== 'khong');
     return [t.id, t.title, t.assignee, (t.partnerLabels || []).join(', '), t.received, t.assigned, t.deadline, t.finished, r?.days, r?.difference, t.alert, progressOf(t), t.product, t.output?.number, t.output?.title,
-      soGioThuc(khoang(ct?.giao, ct?.nhan)), soGioThuc(khoang(ct?.giao, ct?.xong)), phCo.length ? phCo.filter(x => ['xong', 'duyet'].includes(x.trangThai)).length + '/' + phCo.length : ''];
+      soGioThuc(khoang(ct?.giao, ct?.xong)), phCo.length ? phCo.filter(x => ['xong', 'duyet'].includes(x.trangThai)).length + '/' + phCo.length : ''];
   })];
   const cell = v => '"' + ((typeof v === 'string' && /^[\s]*[=+@-]|^[\t\r\n]/.test(v) ? "'" : '') + String(v ?? '')).replaceAll('"', '""') + '"';
   download('﻿' + data.map(row => row.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8', 'bao-cao-cong-viec-' + today() + '.csv');
 }
 async function exportOffice(ext, q) {
   if (!manages(profile)) return;
-  const { office, types } = await import('./office.mjs?v=16.3');
+  const { office, types } = await import('./office.mjs?v=16.4');
   // v15.7: báo cáo theo thể thức văn bản của Đảng; người ký: Trưởng ban (tài khoản Trưởng ban đang hoạt động)
   const truongBan = people.find(p => p.active && p.role === 'leader');
   download(await office(ext, selectedRows(q), q, people, today(), { kind: 'ban', kyTen: truongBan?.label || '' }), types[ext], 'bao-cao-' + today() + '.' + ext);
@@ -565,7 +594,7 @@ const saoLuuCuoi = () => { try { return localStorage.getItem(SAO_LUU_KEY) || '';
 // v16.0: xuất Danh sách nhiệm vụ quý (Word, Excel) theo thể thức; người ký: Trưởng ban đang hoạt động
 async function xuatDanhSachQuy(ext, q) {
   if (!manages(profile)) return;
-  const { danhSachQuyFile, types } = await import('./office.mjs?v=16.3');
+  const { danhSachQuyFile, types } = await import('./office.mjs?v=16.4');
   const date = today(), ds = danhSachQuy(tasks, catalog, kyQuy(q.get('ky'), date), date);
   const truongBan = people.find(p => p.active && p.role === 'leader');
   download(await danhSachQuyFile(ext, ds, date, { kyTen: truongBan?.label || '' }), types[ext], 'danh-sach-nhiem-vu-quy-' + ds.k.quy + '-' + ds.k.nam + '.' + ext);

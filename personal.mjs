@@ -1,6 +1,6 @@
-import { boardPeriod, completion, progressOf, isOpen, congDoan, thoiLuong, khoang, trangThaiPhan, TRANG_THAI_PHAN, tomTatPhoiHop, chuaNhanViec, tenGon } from './workflow.mjs?v=16.3';
-import { status } from './model.mjs?v=16.3';
-import { icon, art } from './icons.mjs?v=16.3';
+import { boardPeriod, completion, progressOf, isOpen, congDoan, thoiLuong, khoang, trangThaiPhan, TRANG_THAI_PHAN, tomTatPhoiHop, moiDuocGiao, tenGon, normalize } from './workflow.mjs?v=16.4';
+import { status } from './model.mjs?v=16.4';
+import { icon, art } from './icons.mjs?v=16.4';
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
 const date = v => v ? v.split('-').reverse().join('/') : '—';
 const opts = (map, value) => Object.entries(map).map(([k, v]) => '<option value="' + k + '" ' + (k === value ? 'selected' : '') + '>' + v + '</option>').join('');
@@ -74,54 +74,91 @@ export function personalRows(board, p, q, today) {
   return { rows, kind, day, by, role, from, to };
 }
 const toneOf = s => /Quá hạn|Trễ|Trả bổ sung/.test(s) ? 'red' : /Sắp|Đến hạn|Thiếu/.test(s) ? 'amber' : /Vượt|đúng hạn|Đã hoàn thành/.test(s) ? 'green' : /duyệt/.test(s) ? 'purple' : 'blue';
-// v15.7: tasks = hồ sơ đầy đủ đọc được (việc của mình) để biết phần phối hợp, nhận việc, mốc thời gian
-const toneTT = { chua: 'gray', cu: 'blue', khong: 'gray', dang: 'blue', tra: 'red', xong: 'purple', duyet: 'green' };
-const nutNhan = t => '<form method="post" action="/task" class="inline-form"><input type="hidden" name="action" value="nhan-viec"><input type="hidden" name="id" value="' + esc(t.id) + '"><input type="hidden" name="revision" value="' + esc(t.revision || 0) + '"><button class="primary">' + icon('check') + 'Nhận việc</button></form>';
-export function personalPage(board, p, q, today, tasks = []) {
+// v15.7: tasks = hồ sơ đầy đủ đọc được (việc của mình) để biết phần phối hợp, mốc thời gian
+const toneTT = { chua: 'blue', cu: 'blue', khong: 'gray', dang: 'blue', tra: 'red', xong: 'purple', duyet: 'green' };
+// ---- v16.4 (14/12/2026): "Việc cần chú ý" – một bảng rộng cuộn trong vùng, bộ lọc gọn ở chân bảng ----
+// Thay dải 6 thẻ hẹp (tên việc dài làm thẻ kéo dài xuống). Người dùng: "nên cho cột đó rộng ra, hoặc đưa vào bảng cuộn xuống xem nhiều,
+// có bộ lọc gọn cuối bảng". Một việc có thể thuộc nhiều nhóm (vd. trả bổ sung và quá hạn): hiện đủ nhãn, lọc nhóm nào cũng thấy.
+// Lọc tại chỗ, không tải lại trang: cloud-app.mjs locChuY() (nhớ nhóm và chữ tìm trong phiên). Thứ tự nhóm = thứ tự ưu tiên khi sắp xếp.
+// Hạn (quá hạn, đến hạn, sắp đến hạn) chỉ xét việc mình chủ trì, như dải thẻ cũ.
+export const NHOM_CHU_Y = [
+  ['qua-han', 'Quá hạn', 'red'], ['hom-nay', 'Đến hạn hôm nay', 'amber'], ['tra', 'Trả bổ sung', 'red'],
+  ['cho-duyet', 'Phối hợp chờ duyệt', 'purple'], ['sap-han', 'Sắp đến hạn', 'amber'], ['moi', 'Mới giao', 'blue'],
+];
+const thuTuCY = k => NHOM_CHU_Y.findIndex(n => n[0] === k);
+// Không còn bước Nhận việc (v16.4): việc mới giao hiện "Mới giao" tới khi người được giao mở xem việc trên máy này (daXem = dấu đã xem
+// của chuông, localStorage) hoặc đã thao tác trên việc.
+const laMoi = (f, uid, daXem) => !!f && moiDuocGiao(f, uid) && !daXem[f.id];
+function viecChuY(board, p, today, full, daXem) {
+  const ds = new Map();
+  const them = (t, ct, k) => { const x = ds.get(t.id) || { t, ct, nhom: [] }; if (!x.nhom.includes(k)) x.nhom.push(k); ds.set(t.id, x); };
+  for (const t of board) {
+    if (!isOpen(t.phase)) continue;
+    const ct = t.ownerId === p.name, ph = (t.partnerIds || []).includes(p.name), f = full.get(t.id);
+    if (!ct && !ph) continue;
+    if (ct) {
+      const st = status(t, today);
+      if (st === 'Quá hạn') them(t, ct, 'qua-han'); else if (st === 'Đến hạn hôm nay') them(t, ct, 'hom-nay'); else if (st === 'Sắp đến hạn') them(t, ct, 'sap-han');
+      if (t.phase === 'returned') them(t, ct, 'tra');
+      if ((tomTatPhoiHop(f)?.choDuyet || 0) > 0) them(t, ct, 'cho-duyet');
+    } else if (trangThaiPhan(f?.phan?.[p.name]) === 'tra') them(t, ct, 'tra');
+    if (laMoi(f, p.name, daXem)) them(t, ct, 'moi');
+  }
+  const ds2 = [...ds.values()];
+  for (const x of ds2) x.nhom.sort((a, b) => thuTuCY(a) - thuTuCY(b));
+  return ds2.sort((a, b) => thuTuCY(a.nhom[0]) - thuTuCY(b.nhom[0]) || String(a.t.deadline || '9999').localeCompare(String(b.t.deadline || '9999')) || a.t.title.localeCompare(b.t.title, 'vi'));
+}
+function bangChuY(ds) {
+  if (!ds.length) return '<section class="panel personal chu-y"><h2>' + icon('bell') + ' Việc cần chú ý</h2><p class="chu-y-het">' + icon('check') + '<span>Không có việc quá hạn, đến hạn, trả bổ sung, chờ duyệt hay việc mới giao.</span></p></section>';
+  const nhan = Object.fromEntries(NHOM_CHU_Y.map(([k, ten, mau]) => [k, '<span class="tag ' + mau + '">' + ten + '</span>']));
+  const dem = k => ds.filter(x => x.nhom.includes(k)).length;
+  const dong = ds.map(x => {
+    const t = x.t, href = '#/task?id=' + encodeURIComponent(t.id);
+    return '<tr data-nhom="' + x.nhom.join(' ') + '" data-tim="' + esc(normalize(t.id + ' ' + t.title + ' ' + (t.owner || ''))) + '">' +
+      '<td data-label="Nhiệm vụ"><small class="cy-ma">' + esc(t.id) + '</small><a class="task-title" href="' + href + '">' + esc(t.title) + '</a></td>' +
+      '<td data-label="Vai trò">' + (x.ct ? 'Chủ trì' : 'Phối hợp<small class="cy-phu">Chủ trì: ' + esc(t.owner || '—') + '</small>') + '</td>' +
+      '<td data-label="Hạn" class="nowrap">' + esc(date(t.deadline)) + '</td>' +
+      '<td data-label="Cần chú ý"><span class="cy-nhan">' + x.nhom.map(k => nhan[k]).join('') + '</span></td></tr>';
+  }).join('');
+  const nut = (k, ten, so, mau = '') => '<button type="button" class="quick-filter cy-loc' + (mau ? ' cy-' + mau : '') + (k === 'tat-ca' ? ' is-active' : '') + '" data-loc-chu-y="' + k + '" aria-pressed="' + (k === 'tat-ca') + '"' + (so ? '' : ' disabled') + '>' + ten + '<small>' + so + '</small></button>';
+  return '<section class="panel personal chu-y" data-chu-y><h2>' + icon('bell') + ' Việc cần chú ý · ' + ds.length + '<span class="cy-dem" data-cy-dem aria-live="polite"></span></h2>' +
+    '<div class="vung-ds chu-y-vung"><div class="vung-ds-than chu-y-than" tabindex="0" role="region" aria-label="Việc cần chú ý, cuộn trong vùng">' +
+    '<div class="table-wrap"><table class="cards-on-mobile chu-y-bang"><thead><tr><th scope="col">Nhiệm vụ</th><th scope="col">Vai trò</th><th scope="col">Hạn</th><th scope="col">Cần chú ý</th></tr></thead><tbody>' + dong + '</tbody></table></div>' +
+    '<p class="chu-y-trong" data-cy-trong hidden>Không có việc phù hợp bộ lọc.</p></div>' +
+    '<div class="vung-ds-chan chu-y-loc"><div class="cy-nhom" role="group" aria-label="Lọc việc cần chú ý theo nhóm">' + nut('tat-ca', 'Tất cả', ds.length) + NHOM_CHU_Y.map(([k, ten, mau]) => nut(k, ten, dem(k), mau)).join('') + '</div>' +
+    '<label class="cy-tim"><span class="input-icon">' + icon('search') + '<input type="search" data-cy-tim placeholder="Tìm trong bảng" aria-label="Tìm theo tên việc, mã việc hoặc người chủ trì" autocomplete="off" enterkeyhint="search"></span></label></div></div></section>';
+}
+export function personalPage(board, p, q, today, tasks = [], daXem = {}) {
   const { rows, kind, day, by, role, from, to } = personalRows(board, p, q, today);
   const full = new Map(tasks.map(t => [t.id, t]));
   const done = rows.filter(t => t.phase === 'done'), lead = rows.filter(t => t.part === 'Chủ trì').length;
-  const mineOpen = board.filter(t => (t.ownerId === p.name) && isOpen(t.phase));
-  // việc mới (giao theo quy trình mới, có mốc giao) chưa bấm Nhận việc; phần phối hợp chờ mình duyệt; phần phối hợp của mình bị trả lại
-  const chuaNhan = board.filter(t => isOpen(t.phase) && (t.ownerId === p.name || (t.partnerIds || []).includes(p.name)) && chuaNhanViec(full.get(t.id), p.name));
-  const choDuyet = board.filter(t => t.ownerId === p.name && isOpen(t.phase) && (tomTatPhoiHop(full.get(t.id))?.choDuyet || 0) > 0);
-  const biTra = board.filter(t => isOpen(t.phase) && (t.partnerIds || []).includes(p.name) && trangThaiPhan(full.get(t.id)?.phan?.[p.name]) === 'tra');
-  const todo = [
-    ['Việc mới chưa nhận', chuaNhan],
-    ['Phối hợp chờ bạn duyệt', choDuyet],
-    ['Quá hạn', mineOpen.filter(t => status(t, today) === 'Quá hạn')],
-    ['Đến hạn hôm nay', mineOpen.filter(t => status(t, today) === 'Đến hạn hôm nay')],
-    ['Trả bổ sung', [...mineOpen.filter(t => t.phase === 'returned'), ...biTra]],
-    ['Sắp đến hạn', mineOpen.filter(t => status(t, today) === 'Sắp đến hạn')],
-  ];
   const metrics = [['Tổng việc', rows.length], ['Chủ trì', lead], ['Phối hợp', rows.length - lead], ['Hoàn thành', done.length], ['Chờ duyệt', rows.filter(t => t.phase === 'submitted').length], ['Quá hạn chưa xong', rows.filter(t => t.alert === 'Quá hạn').length]];
   const period = { week: 'Tuần', month: 'Tháng', quarter: 'Quý', year: 'Năm', custom: 'Tùy chọn', all: 'Toàn bộ' };
   const card = t => {
     const pct = progressOf(t) ?? 0, mine = t.part === 'Chủ trì' && isOpen(t.phase), f = full.get(t.id), href = '#/task?id=' + encodeURIComponent(t.id);
-    // v15.7: phần phối hợp – trạng thái, nút Nhận việc / Hoàn thành phần phối hợp / Duyệt phần phối hợp
-    const minh = f?.phan?.[p.name], k = trangThaiPhan(minh, f, p.name), laPH = t.part === 'Phối hợp', moi = chuaNhanViec(f, p.name);
-    const tt = f && laPH ? ' · <span class="tag ' + toneTT[k] + '">' + esc(TRANG_THAI_PHAN[k]) + '</span>' : moi ? ' · <span class="tag blue">Việc mới</span>' : '';
+    // v15.7: phần phối hợp – trạng thái, nút Hoàn thành phần phối hợp / Duyệt phần phối hợp (v16.4: bỏ nút Nhận việc)
+    const minh = f?.phan?.[p.name], k = trangThaiPhan(minh, f, p.name), laPH = t.part === 'Phối hợp', moi = laMoi(f, p.name, daXem);
+    const tt = (f && laPH ? ' · <span class="tag ' + toneTT[k] + '">' + esc(TRANG_THAI_PHAN[k]) + '</span>' : '') + (moi ? ' · <span class="tag blue">Mới giao</span>' : '');
     const s = !laPH && f ? tomTatPhoiHop(f) : null;
     const phLine = s ? '<small class="ph-nho">' + icon('users') + 'Phối hợp ' + s.xong + '/' + s.tong + ' xong' + (s.choDuyet ? ' · <b>' + s.choDuyet + ' phần chờ bạn duyệt</b>' : '') + (s.tra ? ' · ' + s.tra + ' đã trả lại' : '') + '</small>' : '';
     const ct = f ? congDoan(f) : null, cua = laPH ? ct?.phoiHop.find(x => x.uid === p.name) : ct?.chuTri;
     const tg = cua?.xong != null && thoiLuong(khoang(cua.giao, cua.xong)) ? '<small class="moc-sau">Thời gian thực hiện: ' + esc(thoiLuong(khoang(cua.giao, cua.xong))) + '</small>' : '';
     const nut = [];
-    if (moi) nut.push(nutNhan(f));
-    if (laPH && f && isOpen(t.phase) && !minh?.xong) nut.push('<a class="button' + (moi ? '' : ' primary') + '" href="' + href + '">' + icon('send') + 'Hoàn thành phần phối hợp</a>');
+    if (laPH && f && isOpen(t.phase) && !minh?.xong) nut.push('<a class="button primary" href="' + href + '">' + icon('send') + 'Hoàn thành phần phối hợp</a>');
     if (mine && s?.choDuyet) nut.push('<a class="button primary" href="' + href + '">' + icon('check') + 'Duyệt phần phối hợp</a>');
-    if (mine) nut.push('<a class="button" href="' + href + '">' + icon('clock') + 'Báo tiến độ</a>', '<a class="button' + (moi || s?.choDuyet ? '' : ' primary') + '" href="' + href + '">' + icon('send') + 'Báo hoàn thành</a>');
+    if (mine) nut.push('<a class="button" href="' + href + '">' + icon('clock') + 'Báo tiến độ</a>', '<a class="button' + (s?.choDuyet ? '' : ' primary') + '" href="' + href + '">' + icon('send') + 'Báo hoàn thành</a>');
     return '<article class="myRow ' + toneOf(t.alert) + '"><small>' + esc(t.id) + ' · ' + t.part + (t.phase === 'returned' ? ' · <span class="tag red">Trả bổ sung</span>' : '') + tt + '</small><h3><a href="' + href + '">' + esc(t.title) + '</a></h3><span><span class="badge ' + toneOf(t.alert) + '">' + esc(t.alert) + '</span> Hạn ' + esc(date(t.deadline)) + (t.phase === 'submitted' ? ' · Đã báo hoàn thành' : ' · ' + pct + '%') + '</span>' + (t.phase === 'submitted' ? '' : '<progress max="100" value="' + pct + '"></progress>') + '<small>Giao ' + esc(date(t.assigned)) + ' · Chủ trì ' + esc(t.owner) + (t.partners?.length ? ' · Phối hợp ' + esc(t.partners.join(', ')) : '') + '</small>' + phLine + (laPH && k === 'tra' ? '<p class="ph-tra-nho">' + icon('undo') + 'Chủ trì trả lại: ' + esc(minh.tra) + '</p>' : '') + tg + (t.finished ? '<p>Hoàn thành ' + esc(date(t.finished)) + ' · ' + esc(completion(t)?.days ?? '—') + ' ngày · ' + esc(t.outputNumber) + ' ' + esc(t.outputTitle) + '</p>' : '') + (nut.length ? '<div class="row-actions">' + nut.join('') + '</div>' : '') + '</article>';
   };
   const working = board.filter(t => (t.ownerId === p.name || (t.partnerIds || []).includes(p.name)) && (isOpen(t.phase) || t.phase === 'submitted'))
     .map(t => ({ ...t, assignee: t.owner, alert: status(t, today), part: t.ownerId === p.name ? 'Chủ trì' : 'Phối hợp', output: null }))
     .sort((a, b) => (a.part === b.part ? 0 : a.part === 'Chủ trì' ? -1 : 1) || String(a.deadline || '9999').localeCompare(String(b.deadline || '9999')));
   return '<section class="hero has-art">' + art('anh-viec-cua-toi', 'hero-art') + '<div class="title"><div><div class="eyebrow">VIỆC CỦA TÔI</div><h1>' + esc(p.label) + '</h1></div></div><div class="hero-meta"><span>' + working.filter(t => t.part === 'Chủ trì').length + ' việc chủ trì đang làm · ' + working.filter(t => t.part === 'Phối hợp').length + ' việc phối hợp</span><span>' + icon('calendar') + 'Hôm nay ' + esc(date(today)) + '</span></div></section>' +
-    '<div class="todo-strip">' + todo.map(([k, list]) => '<div class="todo ' + toneOf(k) + '"><b>' + list.length + '</b><span>' + k + '</span>' + (list.length ? '<ul>' + list.slice(0, 3).map(t => '<li><a href="#/task?id=' + encodeURIComponent(t.id) + '">' + esc(t.title) + '</a></li>').join('') + '</ul>' : '') + '</div>').join('') + '</div>' +
+    bangChuY(viecChuY(board, p, today, full, daXem)) +
     '<section class="panel personal"><h2>' + icon('list') + ' Việc đang làm · ' + working.length + '</h2>' + (working.length ? working.map(card).join('') : '<div class="empty">' + art('anh-trong', 'empty-art', true) + '<p>Không có việc đang thực hiện. Việc mới được giao sẽ hiện tại đây.</p></div>') + '</section>' +
     '<section class="panel personal"><h2>' + icon('file') + ' Báo cáo cá nhân theo kỳ · ' + (kind === 'all' ? 'toàn bộ thời gian' : esc(date(from)) + ' – ' + esc(date(to))) + '</h2><form method="get" action="/mine" class="identity"><label>Kỳ báo cáo<select name="period">' + opts(period, kind) + '</select></label><label data-standard>Ngày trong kỳ<input name="date" type="date" value="' + esc(day) + '"></label><label data-custom>Từ ngày<input name="from" type="date" value="' + esc(from) + '"></label><label data-custom>Đến ngày<input name="to" type="date" value="' + esc(to) + '"></label><label>Mốc thống kê<select name="by">' + opts({ assigned: 'Ngày giao', deadline: 'Hạn xử lý', finished: 'Ngày hoàn thành' }, by) + '</select></label><label>Vai trò<select name="role">' + opts({ all: 'Tất cả', lead: 'Chủ trì', partner: 'Phối hợp' }, role) + '</select></label><label>Trạng thái<select name="state">' + opts({ all: 'Tất cả', open: 'Chưa xong', review: 'Chờ duyệt', returned: 'Trả bổ sung', done: 'Hoàn thành', late: 'Quá hạn' }, q.get('state') || 'all') + '</select></label><button class="primary">Tổng hợp</button></form><div class="actions"><button data-export="docx">' + icon('download') + 'Xuất Word</button><button data-export="xlsx">' + icon('download') + 'Xuất Excel</button></div><small>Tệp xuất theo kết quả đang hiển thị. Nhấn Tổng hợp sau khi đổi bộ lọc.</small></section><div class="cards">' + metrics.map(([k, n]) => '<div class="card"><strong>' + n + '</strong><span>' + k + '</span></div>').join('') + '</div><section class="panel personal"><h2>Kết quả theo hạn giao</h2><p>' + ['Vượt tiến độ', 'Hoàn thành đúng hạn', 'Trễ hạn'].map(k => k + ' · ' + done.filter(t => t.alert === k).length).join(' &nbsp; / &nbsp; ') + '</p>' + rows.map(card).join('') + (rows.length ? '' : '<p>Không có nhiệm vụ phù hợp trong kỳ này.</p>') + '</section>';
 }
 export async function personalFile(ext, board, p, q, today, tasks = []) {
-  const { office, types } = await import('./office.mjs?v=16.3');
+  const { office, types } = await import('./office.mjs?v=16.4');
   const { rows, by, from, to, role, kind } = personalRows(board, p, q, today);
   const filters = new URLSearchParams({ by, from: from || '', to: to || '', person: p.label, q: ({ lead: 'Chủ trì', partner: 'Phối hợp', all: 'Mọi vai trò' })[role], status: ({ open: 'Chưa xong', done: 'Hoàn thành', late: 'Quá hạn', review: 'Chờ duyệt', returned: 'Trả bổ sung' })[q.get('state')] || '' });
   // v15.7: báo cáo cá nhân theo thể thức văn bản của Đảng, kèm thời gian thực hiện (hồ sơ đầy đủ của việc mình tham gia)

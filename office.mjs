@@ -3,8 +3,8 @@
 //   đầu văn bản 2 cột; "ĐẢNG CỘNG SẢN VIỆT NAM" kẻ đường thẳng (shape) sát mép dưới, không gạch chân; số trang giữa, cách mép trên 10 mm, ẩn ở trang 1;
 //   thân văn bản cỡ 15, giãn dòng chính xác 19 pt; "Nơi nhận" cỡ 14 gạch chân, các dòng cỡ 12) + Phụ lục khổ ngang: danh sách nhiệm vụ và thời gian thực hiện.
 // - Excel (.xlsx): MỘT trang tính "Báo cáo" (đầu văn bản, tổng hợp, theo người chủ trì, danh sách nhiệm vụ kèm thời gian thực hiện, khối ký); in khổ A4 ngang vừa 1 trang bề rộng.
-import Zip from './zip.mjs?v=16.3';
-import { completion, progressOf, congDoan, thoiLuong, khoang, soGioThuc, TRANG_THAI_PHAN } from './workflow.mjs?v=16.3';
+import Zip from './zip.mjs?v=16.4';
+import { completion, progressOf, congDoan, thoiLuong, khoang, soGioThuc, TRANG_THAI_PHAN } from './workflow.mjs?v=16.4';
 
 const x = v => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const ns = 'http://schemas.openxmlformats.org/', rel = ns + 'officeDocument/2006/relationships', mime = 'application/vnd.openxmlformats-officedocument.';
@@ -23,17 +23,17 @@ function soLieu(rows, q, today, opts) {
   const canhan = opts.kind === 'canhan';
   const done = rows.filter(t => t.phase === 'done');
   const kq = label => done.filter(t => t.alert === label).length;
-  const tg = { ct: 0, nCT: 0, nhan: 0, nNhan: 0, ph: 0, nPH: 0, luotPH: 0, xongPH: 0, duyetPH: 0 };
+  // v16.4: bỏ số liệu "nhận việc sau … giờ" (không còn bước Nhận việc; thời gian tính từ lúc giao đến khi báo hoàn thành)
+  const tg = { ct: 0, nCT: 0, ph: 0, nPH: 0, luotPH: 0, xongPH: 0, duyetPH: 0 };
   const dong = rows.map(t => {
     const cd = cdOf(t), ct = cd.chuTri, r = completion(t);
-    const thucHien = khoang(ct?.giao, ct?.xong), nhanSau = ct && !ct.nhanTuDong ? khoang(ct.giao, ct.nhan) : null;
+    const thucHien = khoang(ct?.giao, ct?.xong);
     // báo cáo cá nhân: thời gian của chính người báo cáo (chủ trì hoặc phần phối hợp của mình)
     const minh = canhan && t.part === 'Phối hợp' ? cd.phoiHop.find(p => p.uid === opts.nguoi?.name) : null;
     const tgMinh = canhan ? (minh ? khoang(minh.giao, minh.xong) : thucHien) : thucHien;
     // báo cáo cá nhân: thời gian chủ trì chỉ tính việc mình chủ trì; phần phối hợp chỉ tính phần của mình
     const tinhCT = !canhan || t.part === 'Chủ trì';
     if (tinhCT && thucHien != null) { tg.ct += thucHien; tg.nCT++; }
-    if (tinhCT && nhanSau != null) { tg.nhan += nhanSau; tg.nNhan++; }
     // lượt phối hợp: bỏ phần "Không ghi nhận" (việc giao trước bản 15.7 đã đóng, không có mốc phối hợp)
     for (const p of (canhan ? cd.phoiHop.filter(p => p.uid === opts.nguoi?.name) : cd.phoiHop).filter(p => p.trangThai !== 'khong')) {
       tg.luotPH++;
@@ -47,7 +47,7 @@ function soLieu(rows, q, today, opts) {
     const chuTri = t.assignee || t.ownerLabel || (canhan ? t.owner : '') || '';
     const vanBan = t.output?.number ? t.output.number + (t.output.issued ? ', ngày ' + ngay(t.output.issued) : '') : '';
     const lech = r?.difference == null ? '' : r.difference < 0 ? 'Sớm ' + (-r.difference) + ' ngày' : r.difference > 0 ? 'Muộn ' + r.difference + ' ngày' : '';
-    return { t, cd, ct, r, thucHien, nhanSau, tgMinh, minh, phoiHop, chuTri, vanBan, lech, ketQua: t.alert || '', tienDo: progressOf(t) };
+    return { t, cd, ct, r, thucHien, tgMinh, minh, phoiHop, chuTri, vanBan, lech, ketQua: t.alert || '', tienDo: progressOf(t) };
   });
   // theo người chủ trì
   const nhom = new Map();
@@ -168,8 +168,8 @@ function word(L, today, opts) {
   body += B('- Đã hoàn thành: ' + so2(s.xong) + ' nhiệm vụ (đạt ' + tyLe(s.xong, s.tong) + ')' + (s.xong ? ', gồm: vượt tiến độ ' + so2(s.vuot) + '; đúng hạn ' + so2(s.dung) + '; trễ hạn ' + so2(s.tre) + (s.thieu ? '; chưa đủ mốc đối chiếu hạn ' + so2(s.thieu) : '') : '') + '.');
   body += B('- Chưa hoàn thành: ' + so2(s.chua) + ' nhiệm vụ' + (s.chua ? ', gồm: ' + [s.choGiao ? 'chờ giao việc ' + so2(s.choGiao) : '', 'đang thực hiện ' + so2(s.dang) + (s.quaHan ? ' (trong đó quá hạn ' + so2(s.quaHan) + ')' : ''), s.choDuyet ? 'chờ Văn thư duyệt ' + so2(s.choDuyet) : ''].filter(Boolean).join('; ') : '') + '.');
   body += B('{b}2. Thời gian thực hiện{/b}', { keep: true });
-  const bqCT = binhQuan(tg.ct, tg.nCT), bqNhan = binhQuan(tg.nhan, tg.nNhan), bqPH = binhQuan(tg.ph, tg.nPH);
-  body += B('- ' + (canhan ? 'Nhiệm vụ chủ trì' : 'Người chủ trì') + ': ' + (bqCT ? 'thời gian bình quân từ khi giao việc đến khi báo hoàn thành ' + bqCT + ' (' + so2(tg.nCT) + ' nhiệm vụ đủ mốc)' + (bqNhan ? '; nhận việc bình quân sau ' + bqNhan + ' kể từ khi giao' : '') : 'chưa có nhiệm vụ đủ mốc giao và hoàn thành để tính thời gian') + '.');
+  const bqCT = binhQuan(tg.ct, tg.nCT), bqPH = binhQuan(tg.ph, tg.nPH);
+  body += B('- ' + (canhan ? 'Nhiệm vụ chủ trì' : 'Người chủ trì') + ': ' + (bqCT ? 'thời gian bình quân từ khi giao việc đến khi báo hoàn thành ' + bqCT + ' (' + so2(tg.nCT) + ' nhiệm vụ đủ mốc)' : 'chưa có nhiệm vụ đủ mốc giao và hoàn thành để tính thời gian') + '.');
   body += B('- Phần phối hợp' + (canhan ? ' của bản thân' : '') + ': ' + (tg.luotPH ? so2(tg.luotPH) + ' lượt phối hợp, đã hoàn thành ' + so2(tg.xongPH) + ' lượt (người chủ trì đã duyệt ' + so2(tg.duyetPH) + ' lượt)' + (bqPH ? '; thời gian bình quân từ khi giao đến khi hoàn thành phần phối hợp ' + bqPH : '') : 'không có') + '.');
   if (!canhan) {
     body += B('{b}3. Kết quả theo người chủ trì{/b}', { keep: true, after: 120 });
@@ -195,10 +195,7 @@ function word(L, today, opts) {
   const tgCell = d => {
     const dongTG = [];
     if (canhan && d.minh) { if (d.tgMinh != null) dongTG.push('Phần phối hợp: ' + thoiLuong(d.tgMinh)); }
-    else {
-      if (d.thucHien != null) dongTG.push('Giao → báo hoàn thành: ' + thoiLuong(d.thucHien));
-      if (d.nhanSau != null) dongTG.push('Nhận việc sau ' + thoiLuong(d.nhanSau));
-    }
+    else if (d.thucHien != null) dongTG.push('Giao → báo hoàn thành: ' + thoiLuong(d.thucHien));
     return dongTG.join('\n') || '—';
   };
   const ketQuaCell = d => [d.ketQua, d.lech, d.tienDo != null && d.t.phase !== 'done' ? 'Tiến độ ' + d.tienDo + '%' : ''].filter(Boolean).join('\n');
@@ -258,8 +255,8 @@ function kieu() {
 function excel(L, today, opts) {
   const { s, tg, dong, theoNguoi, canhan } = L;
   const C2 = canhan
-    ? [['STT', 5], ['Mã', 12], ['Nhiệm vụ', 44], ['Vai trò', 10], ['Chủ trì', 20], ['Phối hợp', 28], ['Ngày nhận văn bản', 11], ['Ngày giao', 11], ['Hạn', 11], ['Ngày hoàn thành', 11], ['Nhận việc sau (giờ)', 10], ['Thời gian thực hiện (giờ)', 11], ['Kết quả', 17], ['Lệch hạn', 11], ['Tiến độ (%)', 8], ['Văn bản đầu ra', 22], ['Trích yếu văn bản đầu ra', 34]]
-    : [['STT', 5], ['Mã', 12], ['Nhiệm vụ', 44], ['Chủ trì', 20], ['Phối hợp', 28], ['Ngày nhận văn bản', 11], ['Ngày giao', 11], ['Hạn', 11], ['Ngày hoàn thành', 11], ['Chủ trì nhận việc sau (giờ)', 11], ['Chủ trì thực hiện (giờ)', 11], ['Phối hợp đã hoàn thành', 10], ['Kết quả', 17], ['Lệch hạn', 11], ['Tiến độ (%)', 8], ['Văn bản đầu ra', 22], ['Trích yếu văn bản đầu ra', 34]];
+    ? [['STT', 5], ['Mã', 12], ['Nhiệm vụ', 44], ['Vai trò', 10], ['Chủ trì', 20], ['Phối hợp', 28], ['Ngày nhận văn bản', 11], ['Ngày giao', 11], ['Hạn', 11], ['Ngày hoàn thành', 11], ['Thời gian thực hiện (giờ)', 11], ['Kết quả', 17], ['Lệch hạn', 11], ['Tiến độ (%)', 8], ['Văn bản đầu ra', 22], ['Trích yếu văn bản đầu ra', 34]]
+    : [['STT', 5], ['Mã', 12], ['Nhiệm vụ', 44], ['Chủ trì', 20], ['Phối hợp', 28], ['Ngày nhận văn bản', 11], ['Ngày giao', 11], ['Hạn', 11], ['Ngày hoàn thành', 11], ['Chủ trì thực hiện (giờ)', 11], ['Phối hợp đã hoàn thành', 10], ['Kết quả', 17], ['Lệch hạn', 11], ['Tiến độ (%)', 8], ['Văn bản đầu ra', 22], ['Trích yếu văn bản đầu ra', 34]];
   const W = C2.map(c => c[1]), N = W.length;
   const cells = new Map(), merges = [], heights = new Map();
   const put = (r, c, v, st) => { if (!cells.has(r)) cells.set(r, new Map()); cells.get(r).set(c, { v, st }); };
@@ -283,7 +280,7 @@ function excel(L, today, opts) {
   const chiTieu = [['Tổng số nhiệm vụ', s.tong, s.tong ? 100 : ''], ...(canhan ? [['- Chủ trì', s.chuTri, ty(s.chuTri)], ['- Phối hợp', s.phoiHop, ty(s.phoiHop)]] : []),
     ['Đã hoàn thành', s.xong, ty(s.xong)], ['- Vượt tiến độ', s.vuot, ty(s.vuot)], ['- Đúng hạn', s.dung, ty(s.dung)], ['- Trễ hạn', s.tre, ty(s.tre)], ...(s.thieu ? [['- Chưa đủ mốc đối chiếu hạn', s.thieu, ty(s.thieu)]] : []),
     ['Chưa hoàn thành', s.chua, ty(s.chua)], ['- Chờ giao việc', s.choGiao, ty(s.choGiao)], ['- Đang thực hiện', s.dang, ty(s.dang)], ['   Trong đó quá hạn', s.quaHan, ty(s.quaHan)], ['- Chờ Văn thư duyệt', s.choDuyet, ty(s.choDuyet)],
-    ['Thời gian chủ trì thực hiện bình quân (giờ, từ khi giao đến khi báo hoàn thành)', tg.nCT ? soGioThuc(tg.ct / tg.nCT) : '', ''], ['Nhận việc bình quân sau khi giao (giờ)', tg.nNhan ? soGioThuc(tg.nhan / tg.nNhan) : '', ''],
+    ['Thời gian chủ trì thực hiện bình quân (giờ, từ khi giao đến khi báo hoàn thành)', tg.nCT ? soGioThuc(tg.ct / tg.nCT) : '', ''],
     ['Lượt phối hợp / đã hoàn thành / chủ trì đã duyệt', tg.luotPH ? tg.luotPH + ' / ' + tg.xongPH + ' / ' + tg.duyetPH : 0, ''], ['Thời gian phối hợp bình quân (giờ)', tg.nPH ? soGioThuc(tg.ph / tg.nPH) : '', '']];
   for (const [ten, v, p] of chiTieu) { gop(r, 1, 2, ten, /^[-\s]/.test(ten) ? K.chu : K.chuDam); put(r, 3, v, typeof v === 'number' && !Number.isInteger(v) ? K.soThapPhan : typeof v === 'number' ? K.soNguyen : K.chuGiua); put(r, 4, p, K.soThapPhan); r++; }
   // II. Theo người chủ trì
@@ -300,8 +297,8 @@ function excel(L, today, opts) {
   dong.forEach((d, i) => {
     const ph = d.cd.phoiHop.filter(p => p.trangThai !== 'khong'), phXong = ph.length ? ph.filter(p => ['xong', 'duyet'].includes(p.trangThai)).length + '/' + ph.length : '';
     const v = canhan
-      ? [i + 1, d.t.id, d.t.title, d.t.part || '', d.chuTri, d.phoiHop, ngay(d.t.received), ngay(d.t.assigned), ngay(d.t.deadline), ngay(d.t.phase === 'done' ? d.t.finished : ''), d.minh ? soGioThuc(khoang(d.minh.giao, d.minh.nhan)) : soGioThuc(d.nhanSau), soGioThuc(d.tgMinh), d.ketQua, d.lech, d.tienDo ?? '', d.vanBan, d.t.output?.title || '']
-      : [i + 1, d.t.id, d.t.title, d.chuTri, d.phoiHop, ngay(d.t.received), ngay(d.t.assigned), ngay(d.t.deadline), ngay(d.t.phase === 'done' ? d.t.finished : ''), soGioThuc(d.nhanSau), soGioThuc(d.thucHien), phXong, d.ketQua, d.lech, d.tienDo ?? '', d.vanBan, d.t.output?.title || ''];
+      ? [i + 1, d.t.id, d.t.title, d.t.part || '', d.chuTri, d.phoiHop, ngay(d.t.received), ngay(d.t.assigned), ngay(d.t.deadline), ngay(d.t.phase === 'done' ? d.t.finished : ''), soGioThuc(d.tgMinh), d.ketQua, d.lech, d.tienDo ?? '', d.vanBan, d.t.output?.title || '']
+      : [i + 1, d.t.id, d.t.title, d.chuTri, d.phoiHop, ngay(d.t.received), ngay(d.t.assigned), ngay(d.t.deadline), ngay(d.t.phase === 'done' ? d.t.finished : ''), soGioThuc(d.thucHien), phXong, d.ketQua, d.lech, d.tienDo ?? '', d.vanBan, d.t.output?.title || ''];
     v.forEach((val, j) => {
       const so = typeof val === 'number';
       put(r, j, val ?? '', so ? (Number.isInteger(val) ? K.soNguyen : K.soThapPhan) : /^(STT|Ngày|Hạn|Vai trò|Mã|Tiến độ|Lệch hạn|Phối hợp đã)/.test(C2[j][0]) ? K.chuGiua : K.chu);

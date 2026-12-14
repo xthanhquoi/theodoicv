@@ -1,6 +1,6 @@
-import { phases, isOpen, isPending, proposedDeadline, completion, completionLabels, progressOf, roleNames, addDays, gio, nhanSanPham, timSanPham, dinhMuc, tachSanPham, quanTriChung, nhanViec, congDoan, thoiLuong, khoang, TRANG_THAI_PHAN, tomTatPhoiHop, chuaNhanViec, DO_MAT, laViecMat, kyQuy, tenGon, chucGon } from './workflow.mjs?v=16.3';
-import { actionsFor, isOwner, isPartner } from './model.mjs?v=16.3';
-import { icon, sticker, art } from './icons.mjs?v=16.3';
+import { phases, isOpen, isPending, proposedDeadline, completion, completionLabels, progressOf, roleNames, addDays, gio, nhanSanPham, timSanPham, dinhMuc, tachSanPham, quanTriChung, nhanViec, congDoan, thoiLuong, khoang, TRANG_THAI_PHAN, tomTatPhoiHop, DO_MAT, laViecMat, kyQuy, tenGon, chucGon } from './workflow.mjs?v=16.4';
+import { actionsFor, isOwner, isPartner } from './model.mjs?v=16.4';
+import { icon, sticker, art } from './icons.mjs?v=16.4';
 export const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const attr = (key, value) => value ? ' ' + key : '';
 const option = (v, label, selected) => `<option value="${e(v)}"${attr('selected', v === selected)}>${e(label)}</option>`;
@@ -55,7 +55,7 @@ function vungDanhSach(noiDung, total, p, den, ten = 'nhiệm vụ') {
 // ---- v15.7: mốc thời gian theo công đoạn ----
 const lucMs = ms => ms == null ? '—' : new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(ms));
 const sau = (a, b, chu = '') => { const d = thoiLuong(khoang(a, b)); return d ? '<small class="moc-sau">' + e(chu + d) + '</small>' : ''; };
-const toneTT = { chua: 'gray', cu: 'blue', khong: 'gray', dang: 'blue', tra: 'red', xong: 'purple', duyet: 'green' };
+const toneTT = { chua: 'blue', cu: 'blue', khong: 'gray', dang: 'blue', tra: 'red', xong: 'purple', duyet: 'green' };
 const ttPhan = k => `<span class="tag ${toneTT[k]}">${e(TRANG_THAI_PHAN[k])}</span>`;
 // Dòng nhỏ dưới tên việc (quản lý xem toàn bộ nhiệm vụ): tình hình phối hợp
 const phoiHopNho = t => {
@@ -203,11 +203,9 @@ function task(c) {
   // v16.0: nhiệm vụ theo văn bản có độ mật – không ghi nội dung, tóm tắt, sản phẩm lên hệ thống
   const mat = laViecMat(t);
   if (mat) sections += `<section class="panel inset notice mat wide"><h2>${icon('lock')}Nhiệm vụ theo văn bản có độ mật</h2><p>Hệ thống chỉ theo dõi người chủ trì, thời hạn và tiến độ. Không ghi trích yếu, tóm tắt kết quả, sản phẩm hay liên kết tài liệu lên hệ thống; trao đổi, báo cáo trực tiếp và lưu hồ sơ giấy tại Văn thư.</p></section>`;
-  // v15.7: việc mới giao cho mình (theo quy trình mới, có mốc giao) → Nhận việc; thời gian tính từ lúc giao
+  // v16.4: không còn bước "Nhận việc" – được Trưởng ban giao là thực hiện; thời gian thực hiện tính từ lúc giao
   const cd = congDoan(t), me = c.user?.name, partner = isPartner(c.user, t);
   const phMinh = partner ? cd.phoiHop.find(x => x.uid === me) : null;
-  const giaoMinh = owner ? cd.chuTri : phMinh;
-  if (act.receive && chuaNhanViec(t, me)) sections += `<section class="panel inset nhan-viec wide"><h2>${icon('inbox')}Việc mới được giao cho bạn</h2><p>Bạn được giao <b>${owner ? 'chủ trì' : 'phối hợp'}</b> nhiệm vụ này lúc <b>${e(lucMs(giaoMinh.giao))}</b>${t.deadline ? ', hạn nộp <b>' + stamp(t.deadline) + '</b>' : ''}${owner ? '' : ' (chủ trì: ' + e(t.ownerLabel || '—') + ')'}. Bấm <b>Nhận việc</b> để xác nhận đã nhận; thời gian thực hiện tính từ lúc giao đến khi bạn bấm hoàn thành.</p>${transaction(c, 'nhan-viec', '', 'Nhận việc', 'primary', { symbol: 'check' })}</section>`;
   sections += panel('Thông tin nhiệm vụ', `<dl>
       <dt>Trạng thái</dt><dd>${badge(t.alert || phases[t.phase])}</dd>
       <dt>Tiến độ</dt><dd>${progressCell(t)}</dd>
@@ -226,7 +224,7 @@ function task(c) {
   if (phMinh && t.phase !== 'cancelled') {
     const k = phMinh.trangThai;
     let body = (k === 'tra' ? `<div class="ph-tra">${icon('undo')}<div><b>Chủ trì trả lại, cần bổ sung:</b><p>${e(phMinh.tra)}</p></div></div>` : '') +
-      `<p class="ph-trang-thai">${ttPhan(k)}</p><dl class="moc-dl"><dt>Giao việc</dt><dd>${e(lucMs(phMinh.giao))}</dd><dt>Nhận việc</dt><dd>${e(lucMs(phMinh.nhan))}${sau(phMinh.giao, phMinh.nhan, 'sau ')}</dd>` +
+      `<p class="ph-trang-thai">${ttPhan(k)}</p><dl class="moc-dl"><dt>Giao việc</dt><dd>${e(lucMs(phMinh.giao))}</dd>` +
       `<dt>Hoàn thành</dt><dd>${e(lucMs(phMinh.xong))}${sau(phMinh.giao, phMinh.xong, 'thực hiện ')}</dd>${phMinh.duyet ? `<dt>Chủ trì duyệt</dt><dd>${e(lucMs(phMinh.duyet))}${sau(phMinh.xong, phMinh.duyet, 'sau ')}</dd>` : ''}</dl>` +
       (phMinh.ketQua && k !== 'tra' ? `<p class="ph-ket-qua"><b>Kết quả đã báo:</b> ${e(phMinh.ketQua)}</p>` : '');
     if (act.partDone) body += `<p class="muted">Làm xong phần việc được giao thì ${mat ? 'báo trực tiếp với người chủ trì rồi' : 'ghi kết quả và'} bấm <b>Hoàn thành phần phối hợp</b>: phần việc chuyển lên người chủ trì (${e(t.ownerLabel || '—')}) xem và duyệt.</p>` + transaction(c, 'xong-phoi-hop',
@@ -246,7 +244,7 @@ function task(c) {
       const cho = ph.trangThai === 'xong' && act.reviewPart;
       const lyDo = submitting?.get('action') === 'tra-phoi-hop' && submitting.get('partner') === ph.uid ? submitting.get('reason') : '';
       return `<li class="ph-dong ${toneTT[ph.trangThai]}"><div class="ph-dau"><b>${e(ph.label)}</b>${ttPhan(ph.trangThai)}</div>` +
-        `<small>Giao ${e(lucMs(ph.giao))} · Nhận ${e(lucMs(ph.nhan))}${ph.xong ? ' · Hoàn thành ' + e(lucMs(ph.xong)) + (thoiLuong(khoang(ph.giao, ph.xong)) ? ' (' + e(thoiLuong(khoang(ph.giao, ph.xong))) + ' từ khi giao)' : '') : ''}${ph.duyet ? ' · Duyệt ' + e(lucMs(ph.duyet)) : ''}</small>` +
+        `<small>Giao ${e(lucMs(ph.giao))}${ph.xong ? ' · Hoàn thành ' + e(lucMs(ph.xong)) + (thoiLuong(khoang(ph.giao, ph.xong)) ? ' (' + e(thoiLuong(khoang(ph.giao, ph.xong))) + ' từ khi giao)' : '') : ''}${ph.duyet ? ' · Duyệt ' + e(lucMs(ph.duyet)) : ''}</small>` +
         (ph.ketQua ? `<p class="ph-ket-qua">${e(ph.ketQua)}</p>` : '') + (ph.trangThai === 'tra' ? `<p class="ph-tra-nho">${icon('undo')}Đã trả lại: ${e(ph.tra)}</p>` : '') +
         (cho ? `<div class="ph-duyet">${transaction(c, 'duyet-phoi-hop', hidden('partner', ph.uid), 'Duyệt phần phối hợp', 'primary', { symbol: 'check' })}<details class="ph-tra-lai"${lyDo ? ' open' : ''}><summary>${icon('undo')}Trả lại để bổ sung</summary>${transaction(c, 'tra-phoi-hop', hidden('partner', ph.uid) + area('Nội dung cần bổ sung', 'reason', lyDo, true, ' maxlength="1000"'), 'Trả lại phần phối hợp', 'danger', { symbol: 'undo', confirm: 'Trả lại phần phối hợp này để người phối hợp bổ sung?' })}</details></div>` : '') + '</li>';
     }).join('');
@@ -301,19 +299,19 @@ function task(c) {
     input('Tiến độ sau khi mở lại (0–99%)', 'progress', value('reopen', 'progress', 90), 'number', true, ' min="0" max="99"') + area('Lý do mở lại', 'reason', value('reopen', 'reason', ''), true, ' maxlength="1000"'),
     'Mở lại', 'danger', { symbol: 'refresh', confirm: 'Mở lại nhiệm vụ đã hoàn thành?' }));
   if (act.cancel) sections += `<details class="panel inset danger-zone"><summary>${icon('x')}Hủy nhiệm vụ</summary><p class="muted">Dùng khi nhập trùng hoặc nhiệm vụ không còn thực hiện. Hồ sơ vẫn lưu trong hệ thống, việc được gỡ khỏi Bảng phân công.</p>${transaction(c, 'cancel', area('Lý do hủy', 'reason', value('cancel', 'reason', ''), true, ' maxlength="1000"'), 'Hủy nhiệm vụ', 'danger', { symbol: 'x', confirm: 'Hủy nhiệm vụ này? Việc sẽ bị gỡ khỏi Bảng phân công.' })}</details>`;
-  // v15.7: công đoạn và thời gian thực hiện – từ khi giao, nhận việc đến khi thao tác hoàn thành
+  // v15.7: công đoạn và thời gian thực hiện – từ khi giao đến khi thao tác hoàn thành (v16.4: bỏ cột Nhận việc)
   const ct = cd.chuTri, dongCD = [];
-  if (cd.tiepNhan != null) dongCD.push(['<b>Tiếp nhận văn bản</b>', e(cd.tiepNhanBoi || 'Văn thư'), '—', '—', e(lucMs(cd.tiepNhan)), '—', '<span class="tag green">Đã tiếp nhận</span>']);
-  if (cd.giao != null) dongCD.push(['<b>Giao việc</b>', e(cd.giaoBoi || 'Trưởng ban'), '—', '—', e(lucMs(cd.giao)), thoiLuong(khoang(cd.tiepNhan, cd.giao)) ? e('sau tiếp nhận ' + thoiLuong(khoang(cd.tiepNhan, cd.giao))) : '—', '<span class="tag green">Đã giao</span>']);
+  if (cd.tiepNhan != null) dongCD.push(['<b>Tiếp nhận văn bản</b>', e(cd.tiepNhanBoi || 'Văn thư'), '—', e(lucMs(cd.tiepNhan)), '—', '<span class="tag green">Đã tiếp nhận</span>']);
+  if (cd.giao != null) dongCD.push(['<b>Giao việc</b>', e(cd.giaoBoi || 'Trưởng ban'), '—', e(lucMs(cd.giao)), thoiLuong(khoang(cd.tiepNhan, cd.giao)) ? e('sau tiếp nhận ' + thoiLuong(khoang(cd.tiepNhan, cd.giao))) : '—', '<span class="tag green">Đã giao</span>']);
   if (ct) {
-    const ttCT = ct.xong != null ? (t.phase === 'done' ? '<span class="tag green">Đã hoàn thành</span>' : '<span class="tag purple">Đã báo hoàn thành</span>') : ct.nhan != null || (isOpen(t.phase) && !ct.moiGiao) ? '<span class="tag blue">Đang thực hiện</span>' : isOpen(t.phase) ? '<span class="tag gray">Chưa nhận việc</span>' : '—';
-    dongCD.push(['<b>Chủ trì</b>', e(ct.label), e(lucMs(ct.giao)), e(lucMs(ct.nhan)) + (ct.nhanTuDong ? ' <small>(thao tác đầu tiên)</small>' : '') + sau(ct.giao, ct.nhan, 'sau '), e(lucMs(ct.xong)), e(thoiLuong(khoang(ct.giao, ct.xong)) || '—'), ttCT]);
+    const ttCT = ct.xong != null ? (t.phase === 'done' ? '<span class="tag green">Đã hoàn thành</span>' : '<span class="tag purple">Đã báo hoàn thành</span>') : isOpen(t.phase) ? '<span class="tag blue">Đang thực hiện</span>' : '—';
+    dongCD.push(['<b>Chủ trì</b>', e(ct.label), e(lucMs(ct.giao)), e(lucMs(ct.xong)), e(thoiLuong(khoang(ct.giao, ct.xong)) || '—'), ttCT]);
   }
-  for (const ph of cd.phoiHop) dongCD.push(['<b>Phối hợp</b>', e(ph.label), e(lucMs(ph.giao)), e(lucMs(ph.nhan)) + sau(ph.giao, ph.nhan, 'sau '), e(lucMs(ph.xong)), e(thoiLuong(khoang(ph.giao, ph.xong)) || '—') + (ph.duyet ? sau(ph.xong, ph.duyet, 'chủ trì duyệt sau ') : ''), ttPhan(ph.trangThai)]);
-  if (t.phase === 'done') dongCD.push(['<b>Văn thư duyệt, ghi văn bản</b>', e(cd.hoanThanhBoi || 'Văn thư'), '—', '—', e(lucMs(cd.hoanThanh)), ct?.daBao && thoiLuong(khoang(ct.xong, cd.hoanThanh)) ? e('sau khi chủ trì báo ' + thoiLuong(khoang(ct.xong, cd.hoanThanh))) : '—', '<span class="tag green">Đã ghi văn bản</span>']);
-  const coMoc = [cd.tiepNhan, cd.giao, ct?.giao, ct?.nhan, ct?.xong, cd.hoanThanh, ...cd.phoiHop.flatMap(x => [x.giao, x.nhan, x.xong])].some(v => v != null);
+  for (const ph of cd.phoiHop) dongCD.push(['<b>Phối hợp</b>', e(ph.label), e(lucMs(ph.giao)), e(lucMs(ph.xong)), e(thoiLuong(khoang(ph.giao, ph.xong)) || '—') + (ph.duyet ? sau(ph.xong, ph.duyet, 'chủ trì duyệt sau ') : ''), ttPhan(ph.trangThai)]);
+  if (t.phase === 'done') dongCD.push(['<b>Văn thư duyệt, ghi văn bản</b>', e(cd.hoanThanhBoi || 'Văn thư'), '—', e(lucMs(cd.hoanThanh)), ct?.daBao && thoiLuong(khoang(ct.xong, cd.hoanThanh)) ? e('sau khi chủ trì báo ' + thoiLuong(khoang(ct.xong, cd.hoanThanh))) : '—', '<span class="tag green">Đã ghi văn bản</span>']);
+  const coMoc = [cd.tiepNhan, cd.giao, ct?.giao, ct?.xong, cd.hoanThanh, ...cd.phoiHop.flatMap(x => [x.giao, x.xong])].some(v => v != null);
   const tongTG = t.phase === 'done' ? thoiLuong(khoang(cd.giao ?? ct?.giao, cd.hoanThanh)) : '';
-  if (coMoc) sections += panel('Công đoạn và thời gian thực hiện', table(['Công đoạn', 'Người thực hiện', 'Giao', 'Nhận việc', 'Hoàn thành', 'Thời gian thực hiện', 'Tình trạng'], dongCD, 'moc-bang') +
+  if (coMoc) sections += panel('Công đoạn và thời gian thực hiện', table(['Công đoạn', 'Người thực hiện', 'Giao', 'Hoàn thành', 'Thời gian thực hiện', 'Tình trạng'], dongCD, 'moc-bang') +
     (tongTG ? `<p class="moc-tong">${icon('clock')}Tổng thời gian từ giao việc đến hoàn thành: <b>${e(tongTG)}</b></p>` : '') +
     '<p class="muted moc-ghi-chu">Thời gian thực hiện tính từ lúc giao đến lúc bấm hoàn thành, theo giờ máy chủ; việc giao trước phiên bản 15.7 lấy mốc theo lịch sử xử lý.</p>', 'wide');
   sections += panel('Lịch sử xử lý', t.history?.length ? `<ol class="timeline">${last.map(h => `<li><strong>${e(h.event)}</strong><small>${e(dayTime(h.at))} · ${e(h.by)}</small>${h.detail ? '<p>' + e(h.detail) + '</p>' : ''}</li>`).join('')}</ol>` : empty('Chưa có thao tác trên website.'));
@@ -343,7 +341,7 @@ function insights(rows, url) {
   const groups = k => Array.from(rows.reduce((m, t) => m.set(t[k], (m.get(t[k]) || 0) + 1), new Map())).filter(([k]) => k).sort((a, b) => b[1] - a[1]);
   const states = groups('alert'), owners = groups('owner');
   const bars = (items, key) => items.map(([label, n], i) => '<a class="vizBar" href="' + linkTo(key, label) + '" style="--size:' + 100 * n / rows.length + '%;--ink:' + (key === 'owner' ? '#396995' : /Trễ|Quá|Trả/.test(label) ? '#bc3348' : /Vượt|đúng hạn/.test(label) ? '#18816d' : /duyệt/.test(label) ? '#6a4c9c' : /Đã giao|Đang thực hiện/.test(label) ? '#396995' : '#bf821d') + ';--delay:' + Math.min(i * 55, 400) + 'ms"><span>' + e(label) + '</span><b>' + n + '</b><i></i></a>').join('');
-  return '<section class="insights" aria-label="Phân tích phân công"><div class="vizIntro"><div><small>GÓC ĐIỀU HÀNH</small><h2>' + rows.length + ' nhiệm vụ</h2>' + (['status', 'owner', 'q'].some(k => new URLSearchParams(url.search).get(k)) ? '<a style="color:#ffdf95" href="/cong-khai">Xóa bộ lọc</a>' : '') + '<p>' + (rows.length ? 'Chọn một thanh để lọc bảng phía dưới.' : 'Chọn kỳ khác hoặc chờ Trưởng ban giao nhiệm vụ.') + '</p></div><img alt="" src="/bo-cong-viec.svg?v=16.3" width="1060" height="830" loading="lazy"></div><div><h3>Tình hình xử lý</h3>' + bars(states, 'status') + (rows.length ? '' : '<p>Chưa có kết quả trong bộ lọc.</p>') + '</div><div><h3>Khối lượng theo chủ trì</h3>' + bars(owners, 'owner') + (rows.length ? '' : '<p>Biểu đồ sẽ xuất hiện khi có phân công.</p>') + '</div></section>';
+  return '<section class="insights" aria-label="Phân tích phân công"><div class="vizIntro"><div><small>GÓC ĐIỀU HÀNH</small><h2>' + rows.length + ' nhiệm vụ</h2>' + (['status', 'owner', 'q'].some(k => new URLSearchParams(url.search).get(k)) ? '<a style="color:#ffdf95" href="/cong-khai">Xóa bộ lọc</a>' : '') + '<p>' + (rows.length ? 'Chọn một thanh để lọc bảng phía dưới.' : 'Chọn kỳ khác hoặc chờ Trưởng ban giao nhiệm vụ.') + '</p></div><img alt="" src="/bo-cong-viec.svg?v=16.4" width="1060" height="830" loading="lazy"></div><div><h3>Tình hình xử lý</h3>' + bars(states, 'status') + (rows.length ? '' : '<p>Chưa có kết quả trong bộ lọc.</p>') + '</div><div><h3>Khối lượng theo chủ trì</h3>' + bars(owners, 'owner') + (rows.length ? '' : '<p>Biểu đồ sẽ xuất hiện khi có phân công.</p>') + '</div></section>';
 }
 function publicBoard(c) {
   const q = c.query.get('q');
@@ -564,8 +562,8 @@ export function render(c) {
   const error = c.error ? `<p role="alert" class="error">${e(c.error)}</p>` : '';
   const notice = c.notice ? `<p role="status" class="notice-line">${icon('check')}${e(c.notice)}</p>` : '';
   if (!c.user) {
-    return `<main class="login"><div class="signin"><div class="signin-brand"><img class="signin-art" src="/bo-cong-viec.svg?v=16.3" alt="" width="1060" height="830" fetchpriority="high"><canvas class="art-pieces" aria-hidden="true"></canvas><div class="brand">${brand}</div><div class="signin-message"><div class="eyebrow">ĐIỀU HÀNH NỘI BỘ</div><h1>Theo dõi <br><em>công việc</em></h1><p class="signin-lead">Tiếp nhận · phân công · báo tiến độ · ghi kết quả · báo cáo</p></div><button type="button" class="motion-control" hidden aria-pressed="false"><span>Tạm dừng chuyển động</span></button></div><div class="signin-body"><div class="signin-form"><div class="login-view"><h2>Đăng nhập</h2><p class="muted">Sử dụng tài khoản nội bộ đã được cấp.</p><div class="login-msg">${c.error ? `<p role="alert" class="error">${icon('alert')}<span>${e(c.error)}</span></p>` : ''}${notice}</div>
-    <form class="stack" method="post" action="/login" novalidate><label>Tài khoản<span class="input-icon">${icon('user')}<input name="name" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="150" required placeholder="Tên đăng nhập hoặc email" aria-describedby="goi-y-tk"></span><small class="field-hint" id="goi-y-tk" hidden></small></label><label>Mật khẩu<span class="input-icon">${icon('lock')}<input name="password" type="password" autocomplete="current-password" required aria-describedby="goi-y-mk"></span><small class="field-hint" id="goi-y-mk" hidden></small></label><div class="form-row"><label class="nho-dn"><input type="checkbox" name="nho" checked>Duy trì đăng nhập</label><button type="button" class="link-btn" data-recover-open>Quên mật khẩu?</button></div>${button('<span>Đăng nhập</span>', 'primary', 'login')}</form><p class="login-luu-y">${icon('shield')}<span>Dùng máy tính chung: bỏ chọn “Duy trì đăng nhập” và bấm Đăng xuất khi xong việc. Không chia sẻ mật khẩu cho người khác.</span></p></div></div><p class="login-ver">Theo dõi công việc · phiên bản 16.3</p></div></div></main>`;
+    return `<main class="login"><div class="signin"><div class="signin-brand"><img class="signin-art" src="/bo-cong-viec.svg?v=16.4" alt="" width="1060" height="830" fetchpriority="high"><canvas class="art-pieces" aria-hidden="true"></canvas><div class="brand">${brand}</div><div class="signin-message"><div class="eyebrow">ĐIỀU HÀNH NỘI BỘ</div><h1>Theo dõi <br><em>công việc</em></h1><p class="signin-lead">Tiếp nhận · phân công · báo tiến độ · ghi kết quả · báo cáo</p></div><button type="button" class="motion-control" hidden aria-pressed="false"><span>Tạm dừng chuyển động</span></button></div><div class="signin-body"><div class="signin-form"><div class="login-view"><h2>Đăng nhập</h2><p class="muted">Sử dụng tài khoản nội bộ đã được cấp.</p><div class="login-msg">${c.error ? `<p role="alert" class="error">${icon('alert')}<span>${e(c.error)}</span></p>` : ''}${notice}</div>
+    <form class="stack" method="post" action="/login" novalidate><label>Tài khoản<span class="input-icon">${icon('user')}<input name="name" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="150" required placeholder="Tên đăng nhập hoặc email" aria-describedby="goi-y-tk"></span><small class="field-hint" id="goi-y-tk" hidden></small></label><label>Mật khẩu<span class="input-icon">${icon('lock')}<input name="password" type="password" autocomplete="current-password" required aria-describedby="goi-y-mk"></span><small class="field-hint" id="goi-y-mk" hidden></small></label><div class="form-row"><label class="nho-dn"><input type="checkbox" name="nho" checked>Duy trì đăng nhập</label><button type="button" class="link-btn" data-recover-open>Quên mật khẩu?</button></div>${button('<span>Đăng nhập</span>', 'primary', 'login')}</form><p class="login-luu-y">${icon('shield')}<span>Dùng máy tính chung: bỏ chọn “Duy trì đăng nhập” và bấm Đăng xuất khi xong việc. Không chia sẻ mật khẩu cho người khác.</span></p></div></div><p class="login-ver">Theo dõi công việc · phiên bản 16.4</p></div></div></main>`;
   }
   const manage = c.managed;
   const nav = [
@@ -583,5 +581,5 @@ export function render(c) {
     <div class="session">${bell(c)}<a class="identityLink" href="/profile" title="${e([c.user.label, c.role].filter(Boolean).join(' · '))}&#10;Hồ sơ cá nhân, đổi mật khẩu">${c.avatar || ''}<span>${e(tenGon(c.user))}<small>${e(chucGon(c.user))}</small></span></a><form method="post" action="/logout">${button('Thoát', 'logout', 'logout', ' title="Đăng xuất"')}</form></div></div>
     ${c.passwordPending ? `<div class="pw-reminder">${icon('lock')}Bạn chưa đổi mật khẩu ban đầu. <a href="/profile">Đổi ngay</a> để bảo vệ tài khoản.</div>` : ''}</header>`;
   const body = c.page === 'public' ? publicBoard(c) : c.page === 'admin' ? administration(c) : c.page === 'home' ? home(c) : c.page === 'task' ? task(c) : c.page === 'catalog' ? catalog(c) : c.page === 'report' ? report(c) : c.page === 'calendar' ? calendar(c) : c.page === 'quarter' ? quarterPage(c) : '';
-  return `${header}<main>${error}${notice}${body}</main><footer class="site-foot"><span>Ban Xây dựng Đảng · Đảng ủy xã Thạnh Quới</span><span>Theo dõi công việc · phiên bản 16.3</span></footer>`;
+  return `${header}<main>${error}${notice}${body}</main><footer class="site-foot"><span>Ban Xây dựng Đảng · Đảng ủy xã Thạnh Quới</span><span>Theo dõi công việc · phiên bản 16.4</span></footer>`;
 }
