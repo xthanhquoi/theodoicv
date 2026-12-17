@@ -1,17 +1,17 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, inMemoryPersistence, browserSessionPersistence, indexedDBLocalPersistence, setPersistence, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, runTransaction, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import { config, mayChuMatKhau } from './firebase-config.mjs?v=16.4';
-import { render, CO_TRANG } from './view.mjs?v=16.4';
-import { animateArtwork, animateIllustrations } from './motion.mjs?v=16.4';
-import { applyAction, publish, filterTasks, publicView, manages, today, status, danhSachQuy } from './model.mjs?v=16.4';
-import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec, msOf, congDoan, khoang, soGioThuc, trangThaiPhan, moiDuocGiao, kyQuy, dauHieuMat, normalize } from './workflow.mjs?v=16.4';
-import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=16.4';
-import { audit } from './ra-soat.mjs?v=16.4';
-import { icon } from './icons.mjs?v=16.4';
+import { config, mayChuMatKhau } from './firebase-config.mjs?v=16.5';
+import { render, CO_TRANG } from './view.mjs?v=16.5';
+import { animateArtwork, animateIllustrations } from './motion.mjs?v=16.5';
+import { applyAction, publish, filterTasks, publicView, manages, today, status, danhSachQuy } from './model.mjs?v=16.5';
+import { completion, boardPeriod, withinBoardPeriod, progressOf, isOpen, roleNames, gio, nhanSanPham, timSanPham, goiYSanPham, dinhMuc, nhanViec, msOf, congDoan, thoiGianBuoc, tongTuGiao, soGioThuc, trangThaiPhan, moiDuocGiao, kyQuy, dauHieuMat, normalize } from './workflow.mjs?v=16.5';
+import { eyes, changeForm, recovery, recoveryDone, avatar, compress, profilePage, personalPage, personalFile, esc } from './personal.mjs?v=16.5';
+import { audit } from './ra-soat.mjs?v=16.5';
+import { icon } from './icons.mjs?v=16.5';
 
 const area = document.querySelector('#cloud-app');
-const catalog = await fetch('./catalog.json?v=16.4').then(r => r.json());
+const catalog = await fetch('./catalog.json?v=16.5').then(r => r.json());
 const app = initializeApp(config, 'theo-doi-cong-viec');
 const auth = getAuth(app), db = getFirestore(app);
 const paths = { people: 'tdcv_nguoi', tasks: 'tdcv_nhiemvu', board: 'tdcv_bangphancong', log: 'tdcv_nhatky', hoso: 'tdcv_hoso' };
@@ -561,18 +561,20 @@ function download(content, type, name) {
 function selectedRows(q) { return byStatus(filterTasks(tasks, q, today()), q.get('status')); }
 function csv(q) {
   if (!manages(profile)) return;
-  const head = ['Mã', 'Nhiệm vụ', 'Chủ trì', 'Phối hợp', 'Ngày nhận', 'Ngày giao', 'Hạn', 'Ngày hoàn thành', 'Số ngày thực tế', 'Lệch hạn', 'Trạng thái', 'Tiến độ (%)', 'Mã sản phẩm', 'Văn bản đầu ra', 'Trích yếu', 'Chủ trì thực hiện (giờ)', 'Phối hợp đã hoàn thành'];
+  // v16.5: "Chủ trì thực hiện (giờ)" là thời gian công đoạn chủ trì (từ khi phần phối hợp cuối cùng hoàn thành, không có thì từ lúc giao),
+  // cột kế bên là tổng từ lúc giao đến khi chủ trì báo hoàn thành
+  const head = ['Mã', 'Nhiệm vụ', 'Chủ trì', 'Phối hợp', 'Ngày nhận', 'Ngày giao', 'Hạn', 'Ngày hoàn thành', 'Số ngày thực tế', 'Lệch hạn', 'Trạng thái', 'Tiến độ (%)', 'Mã sản phẩm', 'Văn bản đầu ra', 'Trích yếu', 'Chủ trì thực hiện (giờ)', 'Tổng từ khi giao đến khi chủ trì báo hoàn thành (giờ)', 'Phối hợp đã hoàn thành'];
   const data = [head, ...selectedRows(q).map(t => {
-    const r = completion(t), cd = congDoan(t), ct = cd.chuTri, phCo = cd.phoiHop.filter(x => x.trangThai !== 'khong');
+    const r = completion(t), cd = congDoan(t), ct = cd.chuTri, phCo = cd.phoiHop.filter(x => x.trangThai !== 'khong'), buoc = thoiGianBuoc(ct);
     return [t.id, t.title, t.assignee, (t.partnerLabels || []).join(', '), t.received, t.assigned, t.deadline, t.finished, r?.days, r?.difference, t.alert, progressOf(t), t.product, t.output?.number, t.output?.title,
-      soGioThuc(khoang(ct?.giao, ct?.xong)), phCo.length ? phCo.filter(x => ['xong', 'duyet'].includes(x.trangThai)).length + '/' + phCo.length : ''];
+      soGioThuc(buoc), buoc != null ? soGioThuc(tongTuGiao(cd, ct?.xong)) : null, phCo.length ? phCo.filter(x => ['xong', 'duyet'].includes(x.trangThai)).length + '/' + phCo.length : ''];
   })];
   const cell = v => '"' + ((typeof v === 'string' && /^[\s]*[=+@-]|^[\t\r\n]/.test(v) ? "'" : '') + String(v ?? '')).replaceAll('"', '""') + '"';
   download('﻿' + data.map(row => row.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8', 'bao-cao-cong-viec-' + today() + '.csv');
 }
 async function exportOffice(ext, q) {
   if (!manages(profile)) return;
-  const { office, types } = await import('./office.mjs?v=16.4');
+  const { office, types } = await import('./office.mjs?v=16.5');
   // v15.7: báo cáo theo thể thức văn bản của Đảng; người ký: Trưởng ban (tài khoản Trưởng ban đang hoạt động)
   const truongBan = people.find(p => p.active && p.role === 'leader');
   download(await office(ext, selectedRows(q), q, people, today(), { kind: 'ban', kyTen: truongBan?.label || '' }), types[ext], 'bao-cao-' + today() + '.' + ext);
@@ -594,7 +596,7 @@ const saoLuuCuoi = () => { try { return localStorage.getItem(SAO_LUU_KEY) || '';
 // v16.0: xuất Danh sách nhiệm vụ quý (Word, Excel) theo thể thức; người ký: Trưởng ban đang hoạt động
 async function xuatDanhSachQuy(ext, q) {
   if (!manages(profile)) return;
-  const { danhSachQuyFile, types } = await import('./office.mjs?v=16.4');
+  const { danhSachQuyFile, types } = await import('./office.mjs?v=16.5');
   const date = today(), ds = danhSachQuy(tasks, catalog, kyQuy(q.get('ky'), date), date);
   const truongBan = people.find(p => p.active && p.role === 'leader');
   download(await danhSachQuyFile(ext, ds, date, { kyTen: truongBan?.label || '' }), types[ext], 'danh-sach-nhiem-vu-quy-' + ds.k.quy + '-' + ds.k.nam + '.' + ext);

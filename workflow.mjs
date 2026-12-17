@@ -152,9 +152,16 @@ export function trangThaiPhan(p, task, uid) {
   if (p.tra) return 'tra';
   return 'dang';
 }
-// Các công đoạn của một nhiệm vụ: tiếp nhận → giao việc → chủ trì báo hoàn thành / phối hợp hoàn thành, chủ trì duyệt
-// → Văn thư duyệt, ghi văn bản. Thời gian thực hiện tính từ lúc giao (không còn bước Nhận việc, v16.4).
-// Thiếu mốc trên trường giao/phan (việc giao trước v15.7) thì lấy theo lịch sử xử lý.
+// Các công đoạn của một nhiệm vụ: tiếp nhận → giao việc → phối hợp hoàn thành, chủ trì duyệt → chủ trì báo hoàn thành
+// → Văn thư duyệt, ghi văn bản. Thiếu mốc trên trường giao/phan (việc giao trước v15.7) thì lấy theo lịch sử xử lý.
+// v16.5 (17/12/2026): mỗi công đoạn có mốc bắt đầu riêng (batDau) để đo thời gian KHÔNG cộng dồn – người dùng: "đo lại thời gian
+// khi được giao nhiệm vụ, rồi người phối hợp hoàn thành trong bao lâu, người chủ trì hoàn thành trong bao lâu, không cộng từ lúc
+// nhận việc đến từng bước thực hiện, có tính thêm tổng thời gian kế bên trong ngoặc":
+// - phối hợp: từ lúc được giao đến khi báo hoàn thành phần phối hợp;
+// - chủ trì: từ lúc phần phối hợp cuối cùng hoàn thành (báo xong trước lúc chủ trì báo) đến khi chủ trì báo hoàn thành;
+//   không có phần phối hợp nào hoàn thành trước đó thì từ lúc giao;
+// - Văn thư: từ lúc chủ trì báo hoàn thành đến khi duyệt, ghi văn bản;
+// - tổng (trong ngoặc): từ lúc giao việc (moc) đến mốc hoàn thành của công đoạn đó.
 export function congDoan(task) {
   const h = Array.isArray(task?.history) ? task.history : [];
   const luc = x => msOf(x?.at);
@@ -176,12 +183,36 @@ export function congDoan(task) {
     chuTri = { uid, label: task.ownerLabel || uid, giao: giaoCua(uid), xong, daBao: coBao != null };
   }
   const phoiHop = (task?.partners || []).map((uid, i) => {
-    const p = phan[uid];
-    return { uid, label: task.partnerLabels?.[i] || uid, giao: giaoCua(uid), xong: msOf(p?.xong), duyet: msOf(p?.duyet),
+    const p = phan[uid], g = giaoCua(uid);
+    return { uid, label: task.partnerLabels?.[i] || uid, giao: g, batDau: g, xong: msOf(p?.xong), duyet: msOf(p?.duyet),
       tra: p?.tra || '', ketQua: p?.ketQua || '', trangThai: trangThaiPhan(p, task, uid) };
   });
-  return { tiepNhan: luc(tiepNhan), tiepNhanBoi: tiepNhan?.by || '', giao: luc(giaoViec), giaoBoi: giaoViec?.by || '', chuTri, phoiHop,
-    hoanThanh: luc(ghiVanBan), hoanThanhBoi: ghiVanBan?.by || '' };
+  // v16.5: công đoạn chủ trì bắt đầu khi phần phối hợp cuối cùng hoàn thành (chỉ xét phần báo xong trước lúc chủ trì báo hoàn thành).
+  // Chủ trì chưa báo mà còn phần phối hợp chưa hoàn thành (kể cả bị trả lại) thì công đoạn chủ trì chưa bắt đầu tính (choPhoiHop).
+  if (chuTri) {
+    const truoc = phoiHop.map(x => x.xong).filter(v => v != null && (chuTri.xong == null || v <= chuTri.xong));
+    const cuoiPH = truoc.length ? Math.max(...truoc) : null;
+    chuTri.choPhoiHop = chuTri.xong == null && phoiHop.some(x => x.trangThai !== 'khong' && x.xong == null);
+    chuTri.sauPhoiHop = !chuTri.choPhoiHop && cuoiPH != null && (chuTri.giao == null || cuoiPH > chuTri.giao);
+    chuTri.batDau = chuTri.choPhoiHop ? null : chuTri.sauPhoiHop ? cuoiPH : chuTri.giao;
+  }
+  // Mốc tính tổng: lúc giao việc – mốc giao sớm nhất của những người đang được giao (giờ máy chủ, cùng đồng hồ với mốc hoàn thành);
+  // người được giao trước v15.7 (không có mốc) lấy theo lịch sử xử lý, nên tổng không bao giờ ngắn hơn thời gian một công đoạn.
+  const mocGiao = [task?.owner, ...(task?.partners || [])].filter(Boolean).map(giaoCua).filter(v => v != null);
+  const moc = mocGiao.length ? Math.min(...mocGiao) : luc(giaoViec);
+  const hoanThanh = luc(ghiVanBan);
+  return { tiepNhan: luc(tiepNhan), tiepNhanBoi: tiepNhan?.by || '', giao: luc(giaoViec), giaoBoi: giaoViec?.by || '', chuTri, phoiHop, moc,
+    hoanThanh, hoanThanhBoi: ghiVanBan?.by || '',
+    // Văn thư: tính từ lúc chủ trì báo hoàn thành; Văn thư ghi văn bản thẳng (chủ trì không báo) thì không đo được công đoạn này
+    vanThu: { batDau: chuTri?.daBao ? chuTri.xong : null, xong: hoanThanh } };
+}
+// v16.5: thời gian một công đoạn (không cộng dồn) và tổng từ lúc giao việc đến mốc hoàn thành của công đoạn đó
+export const thoiGianBuoc = x => khoang(x?.batDau, x?.xong);
+export const tongTuGiao = (cd, xong) => khoang(cd?.moc, xong);
+// Chữ: "6 giờ (tổng 1 ngày 7 giờ)"; không đo được công đoạn → rỗng
+export function chuThoiGian(buoc, tong) {
+  const a = thoiLuong(buoc), b = thoiLuong(tong);
+  return a ? (b ? a + ' (tổng ' + b + ')' : a) : '';
 }
 // Việc mới giao cho uid (có mốc giao, từ bản 15.7) mà người đó chưa thao tác gì từ lúc giao (báo tiến độ, báo hoàn thành,
 // hoàn thành phần phối hợp…). v16.4: không còn bước Nhận việc – được giao là thực hiện; hàm này chỉ để báo việc mới

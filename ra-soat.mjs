@@ -1,6 +1,6 @@
 // Ra soat co so du lieu ngay tren trinh duyet cua quan tri: doi chieu ho so noi bo, Bang phan cong, tai khoan.
-import { publish, status } from './model.mjs?v=16.4';
-import { isOpen, isPending, normalize, addDays, quanTriChung } from './workflow.mjs?v=16.4';
+import { publish, status } from './model.mjs?v=16.5';
+import { isOpen, isPending, normalize, addDays, quanTriChung } from './workflow.mjs?v=16.5';
 
 const PUBLISHED = ['assigned', 'active', 'returned', 'submitted', 'done'];
 function sortKeys(v) {

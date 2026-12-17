@@ -803,4 +803,8 @@ table.ds-quy tfoot th{text-align:right}
 }
 @media print{.chu-y .vung-ds-than{max-height:none!important}.chu-y-loc{display:none!important}}
 
+/* ---- 14. Thời gian từng công đoạn (v16.5, 17/12/2026): mỗi công đoạn tính riêng, số trong ngoặc là tổng từ lúc giao việc ----
+   Bảng "Công đoạn và thời gian thực hiện", dòng "Chủ trì: …" ở danh sách, Báo cáo, Việc của tôi. Phần tổng nhạt hơn để số của công đoạn nổi bật. */
+.tg-tong{color:var(--v16-muted);font-weight:500;white-space:nowrap}
+
 @media(prefers-reduced-motion:reduce){main a.card:hover{transform:none}}

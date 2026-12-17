@@ -4,9 +4,16 @@
 
 **Nơi lưu dữ liệu duy nhất là Firebase.** Bản offline (máy chủ Node, SQLite) chỉ giữ để tra cứu dữ liệu cũ; không nhập song song hai nơi.
 
+## Phiên bản 16.5 (17/12/2026)
+
+- **Thời gian từng công đoạn tính riêng, không cộng dồn**, kèm tổng thời gian từ lúc giao việc trong ngoặc, ví dụ "6 giờ (tổng 1 ngày 7 giờ)". Người phối hợp tính từ lúc được giao đến khi hoàn thành phần phối hợp; người chủ trì tính từ lúc phần phối hợp cuối cùng hoàn thành (không có phối hợp thì từ lúc giao) đến khi báo hoàn thành; Văn thư tính từ lúc chủ trì báo hoàn thành đến khi duyệt, ghi văn bản. Bảng "Công đoạn và thời gian thực hiện" xếp theo trình tự giao việc → phối hợp → chủ trì → Văn thư, cột "Bắt đầu" ghi mốc bắt đầu của từng công đoạn.
+- Cách tính mới áp dụng cho dòng "Chủ trì: …" ở danh sách và trang Báo cáo, bảng "Khối lượng theo người chủ trì", Việc của tôi, báo cáo Word (mục Thời gian thực hiện, Phụ lục), Excel (thêm cột "Tổng từ khi giao (giờ)" và số bình quân tổng) và CSV (thêm cột tổng).
+- **Biểu tượng đúng mẫu búa liềm chuẩn**: biểu tượng tab là ô vuông đỏ, búa liềm vàng chính giữa, giữ đúng tỷ lệ (trước đây là ảnh cờ chữ nhật bị trình duyệt ép vào ô vuông nên búa liềm méo). Cờ Đảng ở thanh đầu trang và ảnh chia sẻ vẽ lại để tâm búa liềm trùng tâm cờ. Hình vẽ từ đường bao mẫu chuẩn của đơn vị, không vẽ tay.
+- Quy tắc Firestore không đổi (vẫn v15.7).
+
 ## Phiên bản 16.4 (14/12/2026)
 
-- **Bỏ bước "Nhận việc".** Được Trưởng ban giao là thực hiện: người chủ trì báo tiến độ, báo hoàn thành; người phối hợp bấm "Hoàn thành phần phối hợp" ngay, không phải nhận việc trước. Thời gian thực hiện vẫn tính từ lúc giao đến khi bấm hoàn thành. Việc mới giao có nhãn "Mới giao" và báo ở chuông tới khi người được giao mở xem. Báo cáo Word, Excel, CSV bỏ các cột, dòng "nhận việc sau … giờ". Lịch sử các lần đã bấm Nhận việc trước đây vẫn giữ.
+- **Bỏ bước "Nhận việc".** Được Trưởng ban giao là thực hiện: người chủ trì báo tiến độ, báo hoàn thành; người phối hợp bấm "Hoàn thành phần phối hợp" ngay, không phải nhận việc trước. Thời gian thực hiện tính từ lúc giao đến khi bấm hoàn thành (từ 16.5: tính riêng từng công đoạn). Việc mới giao có nhãn "Mới giao" và báo ở chuông tới khi người được giao mở xem. Báo cáo Word, Excel, CSV bỏ các cột, dòng "nhận việc sau … giờ". Lịch sử các lần đã bấm Nhận việc trước đây vẫn giữ.
 - **Việc của tôi: bảng "Việc cần chú ý"** thay dải 6 thẻ hẹp. Bảng rộng, cuộn trong vùng khi nhiều việc; chân bảng có bộ lọc gọn theo nhóm (Quá hạn, Đến hạn hôm nay, Trả bổ sung, Phối hợp chờ duyệt, Sắp đến hạn, Mới giao, kèm số việc) và ô tìm theo tên, mã việc, người chủ trì (gõ không dấu được). Lọc ngay tại chỗ, không tải lại trang.
 - Quy tắc Firestore không đổi (vẫn v15.7): quy tắc đã cho báo hoàn thành mà không cần nhận việc trước.
 
@@ -47,6 +54,8 @@
 | `style.css`, `icons.mjs`, `motion.mjs` | Giao diện, biểu tượng, chuyển động |
 | `firebase-config.mjs` | Cấu hình web của dự án Firebase và địa chỉ máy chủ đặt lại mật khẩu (mã định danh công khai, không phải mật khẩu) |
 | `catalog.json` | Danh mục 108 sản phẩm (mã, phút định mức, căn cứ) và 25 nội dung giờ bổ sung |
+| `bieu-trung.svg`, `bieu-trung-32.png` | Biểu tượng tab trình duyệt (búa liềm vàng trên ô vuông đỏ, vẽ từ mẫu chuẩn) |
+| `co-dang.png` | Cờ Đảng ở thanh đầu trang (900×600, tâm búa liềm trùng tâm cờ) |
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Cài lên màn hình điện thoại |
 | `anh-chia-se.jpg` | Ảnh xem trước khi gửi liên kết qua Zalo, Facebook |
 | `bo-cong-viec.svg` | Tranh màn đăng nhập và "Góc điều hành" |
@@ -54,7 +63,7 @@
 
 ## Bảo mật
 
-An toàn của dữ liệu nằm ở **quy tắc Firestore** (đăng trong Firebase Console), không nằm ở mã trang. Các bản 16.0 đến 16.4 dùng nguyên quy tắc v15.7 (không phải đăng lại quy tắc).
+An toàn của dữ liệu nằm ở **quy tắc Firestore** (đăng trong Firebase Console), không nằm ở mã trang. Các bản 16.0 đến 16.5 dùng nguyên quy tắc v15.7 (không phải đăng lại quy tắc).
 
 Mật khẩu mặc định cài trong thuộc tính tập lệnh của máy chủ Apps Script, không ghi trong mã trang và kho này. Sau khi đặt lại, báo trực tiếp cho người dùng và nhắc đổi ngay: trước khi đổi, ai biết mật khẩu mặc định cũng vào được tài khoản đó.
 
